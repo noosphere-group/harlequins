@@ -212,6 +212,8 @@ export default function App() {
   const [remoteMetrics, setRemoteMetrics] = useState<LogWindowMetric[] | null>(null);
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
   const [activeTraceId, setActiveTraceId] = useState<string | null>(null);
+  const [traceSteps, setTraceSteps] = useState<LogEntry[]>([]);
+  const [traceLoading, setTraceLoading] = useState(false);
   const [activeScenario, setActiveScenario] = useState<SimulationScenario | null>(null);
   const [lastBatch, setLastBatch] = useState<{ count: number; anomalies: number } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -273,14 +275,63 @@ export default function App() {
         .from('log_metrics_window')
         .select('*')
         .order('bucket', { ascending: false })
-        .limit(24);
+        .limit(90);
       if (!error && Array.isArray(data) && data.length > 0) {
-        setRemoteMetrics((data as LogWindowMetric[]).slice().reverse());
+        const normalized: LogWindowMetric[] = data
+          .slice()
+          .reverse()
+          .map((row) => ({
+            bucket: String(row.bucket),
+            total_logs: Number(row.total_logs ?? 0),
+            error_logs: Number(row.error_logs ?? 0),
+            error_rate: Number(row.error_rate ?? 0),
+            rolling_avg_error_rate: Number(row.rolling_avg_error_rate ?? 0),
+            rolling_stddev_error_rate: Number(row.rolling_stddev_error_rate ?? 0),
+            z_score: Number(row.z_score ?? 0),
+            is_spike: Boolean(row.is_spike),
+          }));
+        setRemoteMetrics(normalized);
       }
     } catch {
       // Fallback smoothly to local SQL window calculation
     }
   }, []);
+
+  // Fetch full correlated attack journey via LW16 Connected Logs SQL RPC
+  useEffect(() => {
+    if (!activeTraceId) {
+      setTraceSteps([]);
+      setTraceLoading(false);
+      return;
+    }
+
+    // Immediate local preview from in-memory logs
+    const localMatches = logs.filter((l) => l.trace_id === activeTraceId);
+    setTraceSteps(localMatches);
+
+    if (!isSupabaseConfigured || !supabase) return;
+
+    let cancelled = false;
+    setTraceLoading(true);
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('get_correlated_trace', {
+          p_trace_id: activeTraceId,
+        });
+        if (!cancelled && !error && Array.isArray(data) && data.length > 0) {
+          setTraceSteps(data as LogEntry[]);
+        }
+      } catch {
+        // Keep local matches
+      } finally {
+        if (!cancelled) setTraceLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTraceId, logs]);
 
   // Load initial logs and subscribe to Supabase Realtime when configured
   useEffect(() => {
@@ -345,8 +396,16 @@ export default function App() {
   }, [fetchRemoteWindowMetrics]);
 
   const metrics = useMemo(() => {
-    if (isSupabaseConfigured && remoteMetrics && remoteMetrics.length > 0) {
-      return remoteMetrics;
+    if (
+      isSupabaseConfigured &&
+      remoteMetrics &&
+      remoteMetrics.length > 0 &&
+      remoteMetrics.some((m) => m.total_logs > 0)
+    ) {
+      // Trim leading empty buckets so active spikes stay clearly visible across the chart
+      const firstActive = remoteMetrics.findIndex((m) => m.total_logs > 0);
+      const startIdx = Math.max(0, Math.min(firstActive - 2, remoteMetrics.length - 24));
+      return remoteMetrics.slice(startIdx);
     }
     return computeWindowMetrics(logs);
   }, [logs, remoteMetrics]);
@@ -644,6 +703,8 @@ export default function App() {
               onSelectLog={(log) => setSelectedLogId(log ? log.id : null)}
               activeTraceId={activeTraceId}
               onSelectTrace={setActiveTraceId}
+              traceSteps={traceSteps}
+              traceLoading={traceLoading}
             />
           </div>
         </div>

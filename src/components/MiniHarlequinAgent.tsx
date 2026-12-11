@@ -219,13 +219,10 @@ export function MiniHarlequinAgent({
           {/* Minimal header */}
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-paper">
-                <PixelHarlequinSprite className="h-7 w-7" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-line bg-paper">
+                <PixelHarlequinSprite className="h-6 w-6" />
               </div>
-              <div>
-                <h3 className="text-sm font-bold leading-tight text-ink">{t.agent.name}</h3>
-                <p className="text-[11px] text-ink-3">{t.agent.subtitle}</p>
-              </div>
+              <h3 className="text-sm font-bold leading-tight text-ink">{t.agent.name}</h3>
             </div>
             <button
               type="button"
@@ -276,25 +273,6 @@ export function MiniHarlequinAgent({
                 </div>
               </div>
             )}
-          </div>
-
-          {/* Starter quick prompts */}
-          <div className="flex flex-wrap gap-1.5 border-t border-line/70 px-4 py-2.5">
-            {t.agent.quickPrompts.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                disabled={loading}
-                onClick={() => void sendMessage(item.prompt)}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition disabled:opacity-50 ${
-                  item.isInjectionTest
-                    ? 'border-rose-500/30 bg-rose-500/8 text-rose-700 hover:bg-rose-500/15 dark:text-rose-300'
-                    : 'border-line bg-paper/60 text-ink-2 hover:border-ink-3 hover:text-ink'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
           </div>
 
           {/* Input */}
