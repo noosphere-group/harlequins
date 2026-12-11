@@ -244,10 +244,10 @@ export default function App() {
       const { data, error } = await supabase
         .from('log_metrics_window')
         .select('*')
-        .order('bucket', { ascending: true })
+        .order('bucket', { ascending: false })
         .limit(24);
       if (!error && Array.isArray(data) && data.length > 0) {
-        setRemoteMetrics(data as LogWindowMetric[]);
+        setRemoteMetrics((data as LogWindowMetric[]).slice().reverse());
       }
     } catch {
       // Fallback smoothly to local SQL window calculation
@@ -313,8 +313,15 @@ export default function App() {
         }
       });
 
+    const pollId = window.setInterval(() => {
+      if (!cancelled) {
+        void fetchRemoteWindowMetrics();
+      }
+    }, 5000);
+
     return () => {
       cancelled = true;
+      window.clearInterval(pollId);
       void client.removeChannel(channel);
     };
   }, [fetchRemoteWindowMetrics]);
