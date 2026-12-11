@@ -1,13 +1,79 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
     font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: #020617;
-    color: #f1f5f9;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   code, pre, .font-mono {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-variant-numeric: tabular-nums;
   }
+}
+
+/* Override index.html default body utility classes cleanly across Blanco / Negro themes */
+html:not(.dark) body {
+  background-color: #fafafa;
+  color: #09090b;
+}
+
+html.dark body {
+  background-color: #09090b;
+  color: #f4f4f5;
+}
+
+/* Editorial Harlequins (Rombos de colores) ultra-subtle tessellation background */
+.harlequin-bg {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke-width='0.75'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z' stroke='%2371717a' stroke-opacity='0.09'/%3E%3Cpath d='M16 16L32 0L48 16L32 32Z' fill='%2310b981' fill-opacity='0.025'/%3E%3Cpath d='M48 16L64 32L48 48L32 32Z' fill='%236366f1' fill-opacity='0.025'/%3E%3Cpath d='M32 32L48 48L32 64L16 48Z' fill='%23f43f5e' fill-opacity='0.022'/%3E%3Cpath d='M16 16L32 32L16 48L0 32Z' fill='%23f59e0b' fill-opacity='0.022'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 64px 64px;
+}
+
+html.dark .harlequin-bg {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke-width='0.75'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z' stroke='%23a1a1aa' stroke-opacity='0.06'/%3E%3Cpath d='M16 16L32 0L48 16L32 32Z' fill='%2310b981' fill-opacity='0.032'/%3E%3Cpath d='M48 16L64 32L48 48L32 32Z' fill='%236366f1' fill-opacity='0.032'/%3E%3Cpath d='M32 32L48 48L32 64L16 48Z' fill='%23f43f5e' fill-opacity='0.028'/%3E%3Cpath d='M16 16L32 32L16 48L0 32Z' fill='%23f59e0b' fill-opacity='0.028'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Tactile scrollbar matching zinc dark & light surfaces */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(113, 113, 122, 0.28);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(113, 113, 122, 0.48);
+}
+
+@keyframes rowEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-row-enter {
+  animation: rowEnter 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }

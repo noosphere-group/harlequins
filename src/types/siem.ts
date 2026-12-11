@@ -29,6 +29,7 @@ export interface LogEntry {
   max_similarity: number | null;
   is_novel_threat: boolean;
   cluster_label: string | null;
+  trace_id?: string | null;
 }
 
 export interface LogWindowMetric {
@@ -52,6 +53,7 @@ export interface IngestLogInput {
   severity?: Severity;
   message: string;
   payload?: Record<string, unknown>;
+  trace_id?: string | null;
 }
 
 export interface IngestResponse {
