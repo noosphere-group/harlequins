@@ -33,15 +33,20 @@ flowchart LR
     Stats -->|Anomaly Verdict + Score| PG
     Vec -->|Similarity + Novelty Flag| PG
     PG -->|WAL Change Stream| RT["Supabase Realtime (postgres_changes)"]
+    PG -->|trace_id + get_correlated_trace| Trace["Connected Logs Correlation"]
+    Storage["Supabase Storage (siem-rules / rules.json)"] <-->|Version History + 1-Click Rollback| RulesFn["Edge Function (rules-versioning)"]
     RT -->|WebSocket Push| UI["Harlequins Dashboard (Vercel / React)"]
+    Trace -->|Multi-Stage Attack Timeline| UI
+    RulesFn -->|Rule Audit & Restore| UI
 ```
 
 ### How a Log Moves Through the Pipeline
 
-1. **Ingest (`ingest-logs`)**: Clients, traffic simulators, or `curl` send HTTP request logs (`IngestLogInput`) to the Supabase Edge Function. It requests an embedding from OpenAI (or falls back to a deterministic vector when `OPENAI_API_KEY` is absent) and writes to `public.logs`.
+1. **Ingest (`ingest-logs`)**: Clients, traffic simulators, or `curl` send HTTP request logs (`IngestLogInput`) to the Supabase Edge Function. It requests an embedding from OpenAI (or falls back to a deterministic vector when `OPENAI_API_KEY` is absent) and writes to `public.logs` (including optional `trace_id` for cross-service correlation).
 2. **Statistical Scoring (Pure SQL)**: PostgreSQL evaluates rolling error-rate baselines using `AVG()` and `STDDEV()` window functions (`LogWindowMetric`), flagging Z-score spikes and volumetric anomalies automatically inside the database.
 3. **Semantic Threat Memory (`pgvector`)**: An HNSW vector index compares the incoming log's embedding against historical incidents to populate `similar_incident_count`, `max_similarity`, `is_novel_threat`, and `cluster_label`.
-4. **Live Streaming (`Supabase Realtime`)**: Committed rows broadcast immediately over `postgres_changes` to the **Harlequins Dashboard** on Vercel.
+4. **Connected Logs & Rule Integrity (Launch Week 16)**: Multi-stage attacks sharing a `trace_id` are stitched across services via `get_correlated_trace`, while detection rules in `siem-rules/rules.json` are protected by Storage Versioning and 1-click rollback via `rules-versioning`.
+5. **Live Streaming (`Supabase Realtime`)**: Committed rows broadcast immediately over `postgres_changes` to the **Harlequins Dashboard** on Vercel.
 
 ---
 
@@ -63,6 +68,20 @@ flowchart LR
   - **SQLi** — Malicious query payloads targeting login and search endpoints (`UNION SELECT`, boolean tautologies, comment injection).
   - **500 Spike** — Sudden upstream `5xx` error burst designed to trip the PostgreSQL rolling Z-score window trigger.
 - **Interactive Demo Mode Fallback**: When `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are not configured, Harlequins seamlessly runs in local Interactive Demo Mode so you can explore the UI, themes, `ES / EN` switcher, and attack simulations immediately.
+
+---
+
+## ◆ Supabase Launch Week 16 Integrations
+
+Harlequins showcases two **Supabase Launch Week 16** capabilities built directly into the SIEM workflow:
+
+### Day 1 — Storage Versioning (`siem-rules` & 1-Click Rollback)
+- **Tamper-Resistant Detection Rules**: Alerting thresholds and anomaly rule definitions live as `rules.json` inside a versioned Supabase Storage bucket (`siem-rules`).
+- **Version History & 1-Click Rollback**: Every rule update preserves immutable object version history. If an attacker or misconfiguration tampers with alerting rules (e.g., disabling SQLi or brute-force thresholds), operators can inspect diffs and trigger a **1-click Rollback** through the `rules-versioning` Edge Function to restore a known-good `rules.json` version immediately.
+
+### Day 4 — Connected Logs (`trace_id` & `get_correlated_trace`)
+- **Cross-Service Attack Correlation**: Every ingested log supports a `trace_id` column, enabling end-to-end reconstruction of multi-stage intrusion chains across distributed services (`auth-service` → `edge-function` → `postgres-api` SQLi).
+- **`get_correlated_trace` SQL RPC**: Queries PostgreSQL directly to stitch together all spans and log events sharing a `trace_id` alongside `pgvector` threat clustering, turning isolated alerts into a unified attack timeline.
 
 ---
 
@@ -136,23 +155,23 @@ Open `http://localhost:5173`. Use `npm run typecheck` and `npm run build` to ver
 
 ### 2. Supabase Setup & Deploy (5 min)
 
-Provision the PostgreSQL schema (`pgvector`, `logs` table, statistical triggers, Realtime publication) and deploy the `ingest-logs` Edge Function:
+Provision the PostgreSQL schema (`pgvector`, `logs` table with `trace_id`, statistical triggers, `get_correlated_trace` RPC, `siem-rules` Storage Versioning bucket, and Realtime publication) and deploy the Edge Functions (`ingest-logs` and `rules-versioning`):
 
 ```bash
 # 1. Authenticate & link your Supabase project
 npx supabase login
 npx supabase link --project-ref YOUR_PROJECT_REF
 
-# 2. Push database migrations (enables pgvector, triggers, and Realtime)
+# 2. Push database migrations (enables pgvector, triggers, RPCs, storage bucket, and Realtime)
 npx supabase db push
 
 # 3. Set Edge Function secrets (OPENAI_API_KEY is optional; deterministic fallback is used if omitted)
-npx supabase secrets set \
-  OPENAI_API_KEY=sk-... \
-  SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+supabase secrets set OPENAI_API_KEY=sk-...
+supabase secrets set SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
-# 4. Deploy the ingest-logs Edge Function
+# 4. Deploy Edge Functions
 npx supabase functions deploy ingest-logs
+npx supabase functions deploy rules-versioning
 ```
 
 Update `.env` with your project credentials:
