@@ -98,26 +98,47 @@ function normalizeRemoteRuleVersions(
     const rec = (item ?? {}) as Record<string, unknown>;
     const rawRules = (rec.rules ?? rec.config ?? {}) as Record<string, unknown>;
     const sqliEnabled =
-      typeof rawRules.sqli_enabled === 'boolean' ? rawRules.sqli_enabled : true;
+      typeof rawRules.sqli_detection === 'boolean'
+        ? rawRules.sqli_detection
+        : typeof rawRules.sqli_enabled === 'boolean'
+          ? rawRules.sqli_enabled
+          : true;
     const zscoreEnabled =
-      typeof rawRules.zscore_enabled === 'boolean' ? rawRules.zscore_enabled : true;
+      typeof rawRules.zscore_enabled === 'boolean'
+        ? rawRules.zscore_enabled
+        : !(rec.is_tampered === true);
     const bruteForceEnabled =
-      typeof rawRules.brute_force_enabled === 'boolean' ? rawRules.brute_force_enabled : true;
+      typeof rawRules.brute_force_threshold === 'number'
+        ? rawRules.brute_force_threshold > 0
+        : typeof rawRules.brute_force_enabled === 'boolean'
+          ? rawRules.brute_force_enabled
+          : true;
     const zThreshold =
-      typeof rawRules.zscore_threshold === 'number' ? rawRules.zscore_threshold : 2.0;
+      typeof rawRules.z_score_threshold === 'number'
+        ? rawRules.z_score_threshold
+        : typeof rawRules.zscore_threshold === 'number'
+          ? rawRules.zscore_threshold
+          : 2.0;
 
     const statusFromApi = String(rec.status ?? '').toUpperCase();
     const status: RuleVersionStatus =
-      statusFromApi === 'TAMPERED' || !sqliEnabled || !zscoreEnabled ? 'TAMPERED' : 'HEALTHY';
+      rec.is_tampered === true ||
+      statusFromApi === 'TAMPERED' ||
+      !sqliEnabled ||
+      !bruteForceEnabled ||
+      !zscoreEnabled
+        ? 'TAMPERED'
+        : 'HEALTHY';
 
     return {
-      version_id: String(rec.version_id ?? rec.id ?? `ver_remote_${idx + 1}`),
+      version_id: String(rec.id ?? rec.version_id ?? `ver_remote_${idx + 1}`),
       created_at: String(rec.created_at ?? rec.updated_at ?? new Date().toISOString()),
       status,
       summary: String(
         rec.summary ??
+          rec.version_label ??
           (status === 'TAMPERED'
-            ? 'SQLi & Z-Score alerts disabled'
+            ? 'SQLi & Brute Force alerts disabled'
             : 'SQLi + Brute Force + Z-Score active')
       ),
       rules: {
@@ -129,12 +150,19 @@ function normalizeRemoteRuleVersions(
     };
   });
 
+  const activeVersionObj =
+    obj.active_version && typeof obj.active_version === 'object'
+      ? (obj.active_version as Record<string, unknown>)
+      : null;
+
   const activeId =
-    typeof obj.active_version_id === 'string'
-      ? obj.active_version_id
-      : typeof obj.activeVersionId === 'string'
-        ? obj.activeVersionId
-        : mapped[0]?.version_id ?? null;
+    typeof activeVersionObj?.id === 'string'
+      ? activeVersionObj.id
+      : typeof obj.active_version_id === 'string'
+        ? obj.active_version_id
+        : typeof obj.activeVersionId === 'string'
+          ? obj.activeVersionId
+          : mapped[0]?.version_id ?? null;
 
   return { versions: mapped, activeId };
 }
@@ -212,7 +240,7 @@ export default function App() {
     if (!supabase) return;
     try {
       const { data, error } = await supabase
-        .from('log_window_metrics')
+        .from('log_metrics_window')
         .select('*')
         .order('bucket', { ascending: true })
         .limit(24);

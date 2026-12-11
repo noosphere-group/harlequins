@@ -65,7 +65,7 @@ export function RulesVersioningPanel({
               {t.rulesPanel.title}
             </h2>
             <span className="rounded border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-              siem-config/rules.json
+              siem-rules/rules.json
             </span>
             <span
               className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider ${
