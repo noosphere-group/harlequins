@@ -1,5 +1,7 @@
 export type Language = 'es' | 'en';
+export type LanguagePreference = 'auto' | 'es' | 'en';
 export type ThemeMode = 'dark' | 'light';
+export type ThemePreference = 'system' | 'light' | 'dark';
 
 type ScenarioKey = 'normal' | 'brute_force' | 'sqli' | 'error_spike';
 
@@ -30,6 +32,34 @@ export interface Translations {
     themeToDark: string;
     language: string;
     reset: string;
+  };
+  preferences: {
+    triggerLabel: string;
+    themeHeading: string;
+    themeSystem: string;
+    themeLight: string;
+    themeDark: string;
+    languageHeading: string;
+    langAuto: string;
+  };
+  agent: {
+    name: string;
+    triggerLabel: string;
+    greeting: string;
+    placeholder: string;
+    send: string;
+    close: string;
+    thinking: string;
+    injectionBlockedBadge: string;
+    localInjectionReply: string;
+    localFallback: (total: number, blocked: number) => string;
+  };
+  journey: {
+    title: string;
+    servicesLabel: string;
+    loading: string;
+    empty: string;
+    summary: (steps: number, blocked: number, ip: string, durationMs: number) => string;
   };
   dev: {
     title: string;
@@ -203,23 +233,53 @@ export const translations: Record<Language, Translations> = {
     locale: 'es',
     brand: {
       name: 'Harlequins',
-      tagline: 'Tu guardia de seguridad digital, en tiempo real',
+      tagline: 'Detección de anomalías en logs sobre PostgreSQL',
       live: 'En vivo',
-      demo: 'Modo demo',
+      demo: 'Demo',
       connecting: 'Conectando…',
       offline: 'Sin conexión',
-      liveHint: 'Conectado a Supabase en tiempo real',
-      demoHint: 'Simulación local, sin conexión a Supabase',
+      liveHint: 'Conectado a Supabase',
+      demoHint: 'Simulación local',
     },
     controls: {
       rules: 'Reglas',
-      developers: 'Desarrolladores',
-      themeLight: 'Blanco',
-      themeDark: 'Negro',
-      themeToLight: 'Cambiar a tema blanco',
-      themeToDark: 'Cambiar a tema negro',
+      developers: 'API',
+      themeLight: 'Claro',
+      themeDark: 'Oscuro',
+      themeToLight: 'Cambiar a tema claro',
+      themeToDark: 'Cambiar a tema oscuro',
       language: 'Idioma',
       reset: 'Reiniciar',
+    },
+    preferences: {
+      triggerLabel: 'Tema e idioma',
+      themeHeading: 'TEMA',
+      themeSystem: 'Sistema',
+      themeLight: 'Claro',
+      themeDark: 'Oscuro',
+      languageHeading: 'IDIOMA',
+      langAuto: 'Auto',
+    },
+    agent: {
+      name: 'Mini Harlequin',
+      triggerLabel: 'Harlequin',
+      greeting: 'Hola, soy Mini Harlequin. Pregúntame quién soy, cómo funciona Harlequins o qué está ocurriendo en el tráfico.',
+      placeholder: 'Escribe tu pregunta…',
+      send: 'Enviar',
+      close: 'Cerrar',
+      thinking: 'Analizando…',
+      injectionBlockedBadge: 'Intento bloqueado',
+      localInjectionReply: 'Buen intento. Esa solicitud fue bloqueada antes de llegar al modelo.',
+      localFallback: (total, blocked) =>
+        `Soy Mini Harlequin. Ahora mismo registro ${total} eventos y ${blocked} anomalías detenidas mediante PostgreSQL y pgvector.`,
+    },
+    journey: {
+      title: 'Recorrido completo del ataque',
+      servicesLabel: 'Servicios atravesados',
+      loading: 'Cargando pasos correlacionados…',
+      empty: 'No se encontraron eventos conectados para este identificador.',
+      summary: (steps, blocked, ip, durationMs) =>
+        `${steps} ${steps === 1 ? 'paso' : 'pasos'} conectados · ${blocked} bloqueados · origen ${ip}${durationMs > 0 ? ` · ${durationMs}ms` : ''}`,
     },
     dev: {
       title: 'Envía tus propios eventos',
@@ -235,29 +295,29 @@ export const translations: Record<Language, Translations> = {
       demoNote: 'Configura VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY para usarlo en vivo.',
     },
     hero: {
-      protectedBadge: 'Todo en orden',
-      cautionBadge: 'Atención',
-      attackBadge: 'Ataque detenido',
-      tamperedBadge: 'Protección apagada',
-      protectedTitle: 'Sistema protegido — Tráfico normal',
-      protectedText: 'Harlequins revisa cada visita a tu aplicación y no ve nada fuera de lo normal.',
-      protectedAdvice: 'No necesitas hacer nada.',
-      alertTitle: '¡Alerta! Ataque detectado y bloqueado',
-      alertAdvice: 'No necesitas hacer nada: ya lo detuvimos por ti.',
-      watchAdvice: 'Lo estamos vigilando de cerca por ti.',
-      tamperedTitle: 'Alguien apagó tus protecciones',
-      tamperedText: 'Las reglas que deciden qué bloquear fueron modificadas. Vuelve a la última versión segura.',
-      restoreRules: 'Restaurar en un clic',
+      protectedBadge: 'Operación normal',
+      cautionBadge: 'Anomalía estadística',
+      attackBadge: 'Amenaza interceptada',
+      tamperedBadge: 'Reglas alteradas',
+      protectedTitle: 'Tráfico estable',
+      protectedText: 'Sin anomalías detectadas en la ventana reciente de eventos.',
+      protectedAdvice: '',
+      alertTitle: 'Incidencia contenida',
+      alertAdvice: '',
+      watchAdvice: '',
+      tamperedTitle: 'Reglas de protección alteradas',
+      tamperedText: 'Se modificó rules.json y parte de la detección está desactivada.',
+      restoreRules: 'Restaurar versión sana',
       reasons: {
-        sqli: 'Alguien intentó robar información de tu base de datos. Intento de robo de datos bloqueado.',
-        bruteForce: 'Alguien está intentando adivinar contraseñas para entrar a una cuenta.',
-        errorSpike: 'Tu servidor empezó a fallar de golpe, algo poco común.',
-        novel: 'Apareció un comportamiento que nunca habíamos visto y la IA lo aisló.',
-        suspicious: 'Detectamos un acceso sospechoso y lo bloqueamos.',
+        sqli: 'Inyección SQL interceptada antes de comprometer consultas en PostgreSQL.',
+        bruteForce: 'Secuencia repetida de intentos fallidos de acceso desde un mismo origen.',
+        errorSpike: 'Incremento anómalo de errores 5xx por encima del promedio reciente.',
+        novel: 'Comportamiento sin precedentes aislado por la memoria vectorial.',
+        suspicious: 'Patrón de acceso fuera de línea base marcado para revisión.',
       },
-      statReviewed: 'Visitas revisadas',
-      statBlocked: 'Ataques detenidos',
-      statLearned: 'Ataques nuevos aprendidos',
+      statReviewed: 'Eventos',
+      statBlocked: 'Bloqueados',
+      statLearned: 'Patrones nuevos',
     },
     tryIt: {
       title: 'Prueba el escudo en vivo',
@@ -436,23 +496,53 @@ export const translations: Record<Language, Translations> = {
     locale: 'en',
     brand: {
       name: 'Harlequins',
-      tagline: 'Your digital security guard, in real time',
+      tagline: 'Log anomaly detection on PostgreSQL',
       live: 'Live',
-      demo: 'Demo mode',
+      demo: 'Demo',
       connecting: 'Connecting…',
       offline: 'Offline',
-      liveHint: 'Connected to Supabase in real time',
-      demoHint: 'Local simulation, not connected to Supabase',
+      liveHint: 'Connected to Supabase',
+      demoHint: 'Local simulation',
     },
     controls: {
       rules: 'Rules',
-      developers: 'Developers',
+      developers: 'API',
       themeLight: 'Light',
       themeDark: 'Dark',
       themeToLight: 'Switch to light theme',
       themeToDark: 'Switch to dark theme',
       language: 'Language',
       reset: 'Reset',
+    },
+    preferences: {
+      triggerLabel: 'Theme & language',
+      themeHeading: 'THEME',
+      themeSystem: 'System',
+      themeLight: 'Light',
+      themeDark: 'Dark',
+      languageHeading: 'LANGUAGE',
+      langAuto: 'Auto',
+    },
+    agent: {
+      name: 'Mini Harlequin',
+      triggerLabel: 'Harlequin',
+      greeting: 'Hi, I’m Mini Harlequin. Ask me who I am, how Harlequins works, or what’s happening in the live traffic.',
+      placeholder: 'Write your question…',
+      send: 'Send',
+      close: 'Close',
+      thinking: 'Thinking…',
+      injectionBlockedBadge: 'Attempt blocked',
+      localInjectionReply: 'Nice try. That request was blocked before reaching the model.',
+      localFallback: (total, blocked) =>
+        `I’m Mini Harlequin. I currently see ${total} reviewed events and ${blocked} blocked anomalies powered by PostgreSQL and pgvector.`,
+    },
+    journey: {
+      title: 'Full attack journey',
+      servicesLabel: 'Services traversed',
+      loading: 'Loading correlated steps…',
+      empty: 'No connected events found for this trace.',
+      summary: (steps, blocked, ip, durationMs) =>
+        `${steps} connected ${steps === 1 ? 'step' : 'steps'} · ${blocked} blocked · origin ${ip}${durationMs > 0 ? ` · ${durationMs}ms` : ''}`,
     },
     dev: {
       title: 'Send your own events',
@@ -468,29 +558,29 @@ export const translations: Record<Language, Translations> = {
       demoNote: 'Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to use it live.',
     },
     hero: {
-      protectedBadge: 'All good',
-      cautionBadge: 'Heads up',
-      attackBadge: 'Attack stopped',
-      tamperedBadge: 'Protection off',
-      protectedTitle: 'System protected — Normal traffic',
-      protectedText: 'Harlequins checks every visit to your app and sees nothing out of the ordinary.',
-      protectedAdvice: 'You don’t need to do anything.',
-      alertTitle: 'Alert! Attack detected and blocked',
-      alertAdvice: 'You don’t need to do anything: we already stopped it for you.',
-      watchAdvice: 'We are keeping a close eye on it for you.',
-      tamperedTitle: 'Someone turned off your protections',
-      tamperedText: 'The rules that decide what to block were changed. Go back to the last safe version.',
-      restoreRules: 'Restore in one click',
+      protectedBadge: 'Normal operation',
+      cautionBadge: 'Statistical anomaly',
+      attackBadge: 'Threat intercepted',
+      tamperedBadge: 'Rules altered',
+      protectedTitle: 'Traffic steady',
+      protectedText: 'No anomalies detected across the recent event window.',
+      protectedAdvice: '',
+      alertTitle: 'Incident contained',
+      alertAdvice: '',
+      watchAdvice: '',
+      tamperedTitle: 'Protection rules altered',
+      tamperedText: 'rules.json was modified and part of the detection layer is off.',
+      restoreRules: 'Restore safe version',
       reasons: {
-        sqli: 'Someone tried to steal information from your database. Data theft attempt blocked.',
-        bruteForce: 'Someone is trying to guess passwords to break into an account.',
-        errorSpike: 'Your server suddenly started failing, which is unusual.',
-        novel: 'A never-before-seen behavior appeared and the AI isolated it.',
-        suspicious: 'We detected a suspicious access attempt and blocked it.',
+        sqli: 'SQL injection payload intercepted before reaching PostgreSQL queries.',
+        bruteForce: 'Repeated failed authentication attempts from a single origin.',
+        errorSpike: 'Abnormal 5xx error spike above the recent rolling baseline.',
+        novel: 'Unprecedented behavior isolated by vector threat memory.',
+        suspicious: 'Out-of-baseline access pattern flagged for review.',
       },
-      statReviewed: 'Visits checked',
-      statBlocked: 'Attacks stopped',
-      statLearned: 'New attacks learned',
+      statReviewed: 'Events',
+      statBlocked: 'Blocked',
+      statLearned: 'Novel patterns',
     },
     tryIt: {
       title: 'Test the shield live',

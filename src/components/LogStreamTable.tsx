@@ -10,6 +10,7 @@ import {
   relativeTime,
 } from '../lib/ui';
 import type { LogEntry } from '../types/siem';
+import { AttackJourneyPanel } from './AttackJourneyPanel';
 
 type FilterMode = 'all' | 'threats';
 type ViewMode = 'simple' | 'tech';
@@ -21,6 +22,8 @@ interface LogStreamTableProps {
   onSelectLog: (log: LogEntry | null) => void;
   activeTraceId: string | null;
   onSelectTrace: (traceId: string | null) => void;
+  traceSteps: LogEntry[];
+  traceLoading: boolean;
 }
 
 export function LogStreamTable({
@@ -30,6 +33,8 @@ export function LogStreamTable({
   onSelectLog,
   activeTraceId,
   onSelectTrace,
+  traceSteps,
+  traceLoading,
 }: LogStreamTableProps) {
   const [filter, setFilter] = useState<FilterMode>('all');
   const [view, setView] = useState<ViewMode>('simple');
@@ -107,25 +112,19 @@ export function LogStreamTable({
             {t.activity.filters.threats(threatCount)}
           </button>
         </div>
-
-        {/* Connected Logs Journey Banner */}
-        {activeTraceId && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-indigo-500/35 bg-indigo-500/10 px-4 py-2.5 text-xs font-medium text-indigo-800 dark:text-indigo-200">
-            <div className="flex items-center gap-2">
-              <GitBranch className="h-4 w-4 text-indigo-500" />
-              <span>{t.activity.journeyBanner(filteredLogs.length)}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => onSelectTrace(null)}
-              className="inline-flex items-center gap-1 rounded-full bg-card px-3 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-card-2 dark:text-indigo-300"
-            >
-              <X className="h-3.5 w-3.5" />
-              {t.activity.clearJourney}
-            </button>
-          </div>
-        )}
       </div>
+
+      {/* Connected Logs Visual Attack Journey Timeline */}
+      {activeTraceId && (
+        <AttackJourneyPanel
+          t={t}
+          traceId={activeTraceId}
+          steps={traceSteps.length > 0 ? traceSteps : filteredLogs}
+          loading={traceLoading}
+          onSelectStep={(step) => onSelectLog(step)}
+          onClose={() => onSelectTrace(null)}
+        />
+      )}
 
       {/* Selected Event Detail Drawer */}
       {selectedLog && (
@@ -182,11 +181,11 @@ export function LogStreamTable({
             {selectedLog.trace_id && (
               <button
                 type="button"
-                onClick={() =>
-                  onSelectTrace(
-                    activeTraceId === selectedLog.trace_id ? null : selectedLog.trace_id!
-                  )
-                }
+                onClick={() => {
+                  const next = activeTraceId === selectedLog.trace_id ? null : selectedLog.trace_id!;
+                  onSelectTrace(next);
+                  if (next) onSelectLog(null);
+                }}
                 className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/12 px-3 py-1 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-500/20 dark:text-indigo-300"
               >
                 <GitBranch className="h-3.5 w-3.5" />

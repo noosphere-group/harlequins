@@ -1,4 +1,3 @@
-import { ShieldAlert, ShieldCheck, ShieldOff } from 'lucide-react';
 import type { Translations } from '../lib/i18n';
 import type { LogEntry, ThreatCategory } from '../types/siem';
 
@@ -11,18 +10,21 @@ interface StatusHeroBannerProps {
 
 type BannerLevel = 'protected' | 'warning' | 'danger';
 
-function getReason(t: Translations, category: ThreatCategory): string {
+function getIncidentCopy(
+  t: Translations,
+  category: ThreatCategory
+): { headline: string; detail: string } {
   switch (category) {
     case 'sqli':
-      return t.hero.reasons.sqli;
+      return { headline: t.alerts.titles.sqli, detail: t.hero.reasons.sqli };
     case 'brute_force':
-      return t.hero.reasons.bruteForce;
+      return { headline: t.alerts.titles.bruteForce, detail: t.hero.reasons.bruteForce };
     case 'error_spike':
-      return t.hero.reasons.errorSpike;
+      return { headline: t.alerts.titles.errorSpike, detail: t.hero.reasons.errorSpike };
     case 'novel_anomaly':
-      return t.hero.reasons.novel;
+      return { headline: t.alerts.titles.novel, detail: t.hero.reasons.novel };
     default:
-      return t.hero.reasons.suspicious;
+      return { headline: t.hero.alertTitle, detail: t.hero.reasons.suspicious };
   }
 }
 
@@ -44,173 +46,114 @@ export function StatusHeroBanner({
     recentWindow.slice(0, 4).every((l) => !l.is_anomaly);
 
   let level: BannerLevel = 'protected';
-  let badge = t.hero.protectedBadge;
+  let statusLabel = t.hero.protectedBadge;
   let title = t.hero.protectedTitle;
   let description = t.hero.protectedText;
-  let advice = t.hero.protectedAdvice;
 
   if (rulesTampered) {
     level = 'danger';
-    badge = t.hero.tamperedBadge;
+    statusLabel = t.hero.tamperedBadge;
     title = t.hero.tamperedTitle;
     description = t.hero.tamperedText;
-    advice = '';
   } else if (!latestBurstIsClean && latestAnomaly) {
     const isCritical =
       latestAnomaly.severity === 'critical' ||
       latestAnomaly.threat_category === 'sqli' ||
       latestAnomaly.threat_category === 'brute_force';
     level = isCritical ? 'danger' : 'warning';
-    badge = isCritical ? t.hero.attackBadge : t.hero.cautionBadge;
-    title = t.hero.alertTitle;
-    description = getReason(t, latestAnomaly.threat_category);
-    advice = isCritical ? t.hero.alertAdvice : t.hero.watchAdvice;
+    statusLabel = isCritical ? t.hero.attackBadge : t.hero.cautionBadge;
+    const copy = getIncidentCopy(t, latestAnomaly.threat_category);
+    title = copy.headline;
+    description = copy.detail;
   }
 
   const totalReviewed = logs.length;
   const totalBlocked = logs.filter((l) => l.is_anomaly).length;
   const totalLearned = logs.filter((l) => l.is_anomaly && l.is_novel_threat).length;
 
-  const palette: Record<
-    BannerLevel,
-    {
-      ring: string;
-      accentBar: string;
-      iconBg: string;
-      pill: string;
-      dot: string;
-    }
-  > = {
-    protected: {
-      ring: 'border-emerald-600/25 dark:border-emerald-500/25',
-      accentBar: 'bg-emerald-500',
-      iconBg: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-      pill: 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300',
-      dot: 'bg-emerald-500',
-    },
-    warning: {
-      ring: 'border-amber-500/35 dark:border-amber-500/30',
-      accentBar: 'bg-amber-500',
-      iconBg: 'bg-amber-500/18 text-amber-800 dark:text-amber-300',
-      pill: 'bg-amber-500/15 text-amber-900 dark:text-amber-200',
-      dot: 'bg-amber-500 animate-pulse',
-    },
-    danger: {
-      ring: 'border-rose-500/35 dark:border-rose-500/35',
-      accentBar: 'bg-rose-500',
-      iconBg: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-      pill: 'bg-rose-500/14 text-rose-800 dark:text-rose-300',
-      dot: 'bg-rose-500 animate-pulse',
-    },
-  };
+  const dotClass =
+    level === 'protected'
+      ? 'bg-emerald-500'
+      : level === 'warning'
+        ? 'bg-amber-500'
+        : 'bg-rose-500';
 
-  const p = palette[level];
+  const statusTextClass =
+    level === 'protected'
+      ? 'text-emerald-700 dark:text-emerald-400'
+      : level === 'warning'
+        ? 'text-amber-700 dark:text-amber-400'
+        : 'text-rose-700 dark:text-rose-400';
 
   return (
     <section
       aria-live="polite"
-      className={`relative overflow-hidden rounded-3xl border bg-card p-6 shadow-xs transition-all duration-300 sm:p-8 ${p.ring}`}
+      className="relative overflow-hidden rounded-3xl border border-line bg-card px-6 py-7 sm:px-8 sm:py-8"
     >
-      {/* Harlequin colored diamonds fading gently from the right */}
-      <div
-        aria-hidden="true"
-        className="harlequin-hero pointer-events-none absolute inset-0"
-      />
-      {/* Left traffic-light accent bar */}
-      <div
-        aria-hidden="true"
-        className={`absolute inset-y-0 left-0 w-1.5 ${p.accentBar}`}
-      />
+      {/* Subtle Harlequin diamond field fading into the right edge */}
+      <div aria-hidden="true" className="harlequin-hero pointer-events-none absolute inset-0" />
 
-      <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-start gap-4 sm:gap-5">
-          <div
-            className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${p.iconBg}`}
-          >
-            {rulesTampered ? (
-              <ShieldOff className="h-7 w-7" />
-            ) : level === 'protected' ? (
-              <ShieldCheck className="h-7 w-7" />
-            ) : (
-              <ShieldAlert className="h-7 w-7" />
-            )}
-          </div>
-
-          <div className="max-w-2xl space-y-2">
-            <span
-              className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold ${p.pill}`}
-            >
-              <span className={`h-2 w-2 rounded-full ${p.dot}`} />
-              {badge}
+      <div className="relative flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
+        {/* Left: Calm editorial status */}
+        <div className="max-w-xl space-y-2.5">
+          <div className="inline-flex items-center gap-2">
+            <span className={`h-2 w-2 rotate-45 ${dotClass}`} aria-hidden="true" />
+            <span className={`text-xs font-semibold tracking-wide ${statusTextClass}`}>
+              {statusLabel}
             </span>
-
-            <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">
-              {title}
-            </h1>
-
-            <p className="text-sm leading-relaxed text-ink-2 sm:text-base">
-              {description}
-              {advice ? <span className="ml-1.5 font-medium text-ink">{advice}</span> : null}
-            </p>
           </div>
-        </div>
 
-        {/* Right: Quick restore CTA when tampered, or 3 plain-language counters */}
-        <div className="relative shrink-0">
-          {rulesTampered && onOpenRules ? (
-            <button
-              type="button"
-              onClick={onOpenRules}
-              className="inline-flex items-center gap-2 rounded-2xl bg-rose-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-rose-500"
-            >
-              {t.hero.restoreRules}
-            </button>
-          ) : (
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-              <StatChip
-                label={t.hero.statReviewed}
-                value={totalReviewed}
-                diamond="bg-emerald-500"
-              />
-              <StatChip
-                label={t.hero.statBlocked}
-                value={totalBlocked}
-                diamond="bg-rose-500"
-                highlight={totalBlocked > 0}
-              />
-              <StatChip
-                label={t.hero.statLearned}
-                value={totalLearned}
-                diamond="bg-indigo-500"
-              />
+          <h1 className="text-2xl font-bold tracking-tight text-ink sm:text-[28px] sm:leading-tight">
+            {title}
+          </h1>
+
+          <p className="text-sm leading-relaxed text-ink-2">{description}</p>
+
+          {rulesTampered && onOpenRules && (
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={onOpenRules}
+                className="inline-flex items-center rounded-full bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-rose-500"
+              >
+                {t.hero.restoreRules}
+              </button>
             </div>
           )}
+        </div>
+
+        {/* Right: Clean borderless architectural counters */}
+        <div className="relative flex items-end gap-6 border-t border-line pt-5 sm:gap-9 lg:border-t-0 lg:pt-0">
+          <MetricReadout label={t.hero.statReviewed} value={totalReviewed} />
+          <span className="h-9 w-px bg-line" aria-hidden="true" />
+          <MetricReadout
+            label={t.hero.statBlocked}
+            value={totalBlocked}
+            accent={totalBlocked > 0 ? 'text-rose-600 dark:text-rose-400' : undefined}
+          />
+          <span className="h-9 w-px bg-line" aria-hidden="true" />
+          <MetricReadout label={t.hero.statLearned} value={totalLearned} />
         </div>
       </div>
     </section>
   );
 }
 
-function StatChip({
+function MetricReadout({
   label,
   value,
-  diamond,
-  highlight = false,
+  accent,
 }: {
   label: string;
   value: number;
-  diamond: string;
-  highlight?: boolean;
+  accent?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-paper/85 px-3.5 py-3 backdrop-blur-xs sm:min-w-[116px]">
-      <div className="flex items-center gap-1.5">
-        <span className={`h-2 w-2 shrink-0 rotate-45 ${diamond}`} aria-hidden="true" />
-        <span className="truncate text-[11px] font-medium text-ink-3">{label}</span>
-      </div>
+    <div>
+      <div className="text-[11px] font-medium text-ink-3">{label}</div>
       <div
-        className={`mt-1 text-2xl font-extrabold tabular-nums ${
-          highlight ? 'text-rose-600 dark:text-rose-400' : 'text-ink'
+        className={`mt-0.5 text-2xl font-bold tracking-tight tabular-nums sm:text-3xl ${
+          accent ?? 'text-ink'
         }`}
       >
         {value}

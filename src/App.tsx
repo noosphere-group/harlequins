@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertCircle, X } from 'lucide-react';
 import { AlertsPanel } from './components/AlertsPanel';
-import { HeaderBar, type ConnectionStatus } from './components/HeaderBar';
+import { HeaderBar } from './components/HeaderBar';
 import { LogStreamTable } from './components/LogStreamTable';
 import { MetricsOverview } from './components/MetricsOverview';
+import { MiniHarlequinAgent } from './components/MiniHarlequinAgent';
 import { StatusHeroBanner } from './components/StatusHeroBanner';
 import { TryShieldPanel } from './components/TryShieldPanel';
 import {
@@ -11,7 +12,12 @@ import {
   type RuleVersionRecord,
   type RuleVersionStatus,
 } from './components/RulesVersioningPanel';
-import { translations, type Language, type ThemeMode } from './lib/i18n';
+import {
+  translations,
+  type Language,
+  type LanguagePreference,
+  type ThemePreference,
+} from './lib/i18n';
 import {
   computeWindowMetrics,
   createInitialDemoLogs,
@@ -33,22 +39,36 @@ import type { IngestResponse, LogEntry, LogWindowMetric } from './types/siem';
 const THEME_STORAGE_KEY = 'harlequins-theme';
 const LANG_STORAGE_KEY = 'harlequins-lang';
 
-function readInitialTheme(): ThemeMode {
+function readInitialThemePref(): ThemePreference {
   try {
     const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
+    if (saved === 'system' || saved === 'light' || saved === 'dark') return saved;
   } catch {
     // ignore storage errors
+  }
+  return 'system';
+}
+
+function readInitialLangPref(): LanguagePreference {
+  try {
+    const saved = localStorage.getItem(LANG_STORAGE_KEY);
+    if (saved === 'auto' || saved === 'es' || saved === 'en') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'auto';
+}
+
+function resolveSystemTheme(): 'light' | 'dark' {
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
   return 'dark';
 }
 
-function readInitialLanguage(): Language {
-  try {
-    const saved = localStorage.getItem(LANG_STORAGE_KEY);
-    if (saved === 'es' || saved === 'en') return saved;
-  } catch {
-    // ignore storage errors
+function resolveBrowserLang(): Language {
+  if (typeof navigator !== 'undefined' && navigator.language) {
+    return navigator.language.toLowerCase().startsWith('en') ? 'en' : 'es';
   }
   return 'es';
 }
@@ -183,17 +203,17 @@ function mergeLogs(existing: LogEntry[], incoming: LogEntry[]): LogEntry[] {
 }
 
 export default function App() {
-  const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
-  const [lang, setLang] = useState<Language>(readInitialLanguage);
+  const [themePref, setThemePref] = useState<ThemePreference>(readInitialThemePref);
+  const [systemTheme, setSystemTheme] = useState<'light' | 'dark'>(resolveSystemTheme);
+  const [langPref, setLangPref] = useState<LanguagePreference>(readInitialLangPref);
   const [logs, setLogs] = useState<LogEntry[]>(() =>
     isSupabaseConfigured ? [] : createInitialDemoLogs()
   );
   const [remoteMetrics, setRemoteMetrics] = useState<LogWindowMetric[] | null>(null);
-  const [connectionStatus, setConnectionStatus] = useState<ConnectionStatus>(() =>
-    isSupabaseConfigured ? 'connecting' : 'demo'
-  );
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
   const [activeTraceId, setActiveTraceId] = useState<string | null>(null);
+  const [traceSteps, setTraceSteps] = useState<LogEntry[]>([]);
+  const [traceLoading, setTraceLoading] = useState(false);
   const [activeScenario, setActiveScenario] = useState<SimulationScenario | null>(null);
   const [lastBatch, setLastBatch] = useState<{ count: number; anomalies: number } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -215,28 +235,38 @@ export default function App() {
   const activeRules: RulesConfig = activeRuleVersion?.rules ?? DEFAULT_HEALTHY_RULES;
   const rulesTampered = activeRuleVersion?.status === 'TAMPERED';
 
+  const effectiveTheme = themePref === 'system' ? systemTheme : themePref;
+  const lang: Language = langPref === 'auto' ? resolveBrowserLang() : langPref;
   const t = translations[lang];
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const handler = (e: MediaQueryListEvent) => setSystemTheme(e.matches ? 'dark' : 'light');
+    mq.addEventListener('change', handler);
+    return () => mq.removeEventListener('change', handler);
+  }, []);
 
   // Sync Tailwind v4 `.dark` class on <html> + persist
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('dark', effectiveTheme === 'dark');
     try {
-      localStorage.setItem(THEME_STORAGE_KEY, theme);
+      localStorage.setItem(THEME_STORAGE_KEY, themePref);
     } catch {
       // ignore
     }
-  }, [theme]);
+  }, [effectiveTheme, themePref]);
 
   // Sync HTML lang attribute + persist
   useEffect(() => {
     document.documentElement.lang = lang;
     try {
-      localStorage.setItem(LANG_STORAGE_KEY, lang);
+      localStorage.setItem(LANG_STORAGE_KEY, langPref);
     } catch {
       // ignore
     }
-  }, [lang]);
+  }, [lang, langPref]);
 
   const fetchRemoteWindowMetrics = useCallback(async () => {
     if (!supabase) return;
@@ -245,19 +275,67 @@ export default function App() {
         .from('log_metrics_window')
         .select('*')
         .order('bucket', { ascending: false })
-        .limit(24);
+        .limit(90);
       if (!error && Array.isArray(data) && data.length > 0) {
-        setRemoteMetrics((data as LogWindowMetric[]).slice().reverse());
+        const normalized: LogWindowMetric[] = data
+          .slice()
+          .reverse()
+          .map((row) => ({
+            bucket: String(row.bucket),
+            total_logs: Number(row.total_logs ?? 0),
+            error_logs: Number(row.error_logs ?? 0),
+            error_rate: Number(row.error_rate ?? 0),
+            rolling_avg_error_rate: Number(row.rolling_avg_error_rate ?? 0),
+            rolling_stddev_error_rate: Number(row.rolling_stddev_error_rate ?? 0),
+            z_score: Number(row.z_score ?? 0),
+            is_spike: Boolean(row.is_spike),
+          }));
+        setRemoteMetrics(normalized);
       }
     } catch {
       // Fallback smoothly to local SQL window calculation
     }
   }, []);
 
+  // Fetch full correlated attack journey via LW16 Connected Logs SQL RPC
+  useEffect(() => {
+    if (!activeTraceId) {
+      setTraceSteps([]);
+      setTraceLoading(false);
+      return;
+    }
+
+    // Immediate local preview from in-memory logs
+    const localMatches = logs.filter((l) => l.trace_id === activeTraceId);
+    setTraceSteps(localMatches);
+
+    if (!isSupabaseConfigured || !supabase) return;
+
+    let cancelled = false;
+    setTraceLoading(true);
+    void (async () => {
+      try {
+        const { data, error } = await supabase.rpc('get_correlated_trace', {
+          p_trace_id: activeTraceId,
+        });
+        if (!cancelled && !error && Array.isArray(data) && data.length > 0) {
+          setTraceSteps(data as LogEntry[]);
+        }
+      } catch {
+        // Keep local matches
+      } finally {
+        if (!cancelled) setTraceLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTraceId, logs]);
+
   // Load initial logs and subscribe to Supabase Realtime when configured
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) {
-      setConnectionStatus('demo');
       return;
     }
 
@@ -265,7 +343,6 @@ export default function App() {
     const client = supabase;
 
     const loadInitial = async () => {
-      setConnectionStatus('connecting');
       const { data, error } = await client
         .from('logs')
         .select('*')
@@ -275,7 +352,6 @@ export default function App() {
       if (cancelled) return;
       if (error) {
         setErrorMsg(error.message);
-        setConnectionStatus('error');
       } else if (Array.isArray(data)) {
         setLogs(data as LogEntry[]);
       }
@@ -304,14 +380,7 @@ export default function App() {
           void fetchRemoteWindowMetrics();
         }
       )
-      .subscribe((status) => {
-        if (cancelled) return;
-        if (status === 'SUBSCRIBED') {
-          setConnectionStatus('live');
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-          setConnectionStatus('error');
-        }
-      });
+      .subscribe();
 
     const pollId = window.setInterval(() => {
       if (!cancelled) {
@@ -327,8 +396,16 @@ export default function App() {
   }, [fetchRemoteWindowMetrics]);
 
   const metrics = useMemo(() => {
-    if (isSupabaseConfigured && remoteMetrics && remoteMetrics.length > 0) {
-      return remoteMetrics;
+    if (
+      isSupabaseConfigured &&
+      remoteMetrics &&
+      remoteMetrics.length > 0 &&
+      remoteMetrics.some((m) => m.total_logs > 0)
+    ) {
+      // Trim leading empty buckets so active spikes stay clearly visible across the chart
+      const firstActive = remoteMetrics.findIndex((m) => m.total_logs > 0);
+      const startIdx = Math.max(0, Math.min(firstActive - 2, remoteMetrics.length - 24));
+      return remoteMetrics.slice(startIdx);
     }
     return computeWindowMetrics(logs);
   }, [logs, remoteMetrics]);
@@ -540,12 +617,11 @@ export default function App() {
     <div className="harlequin-bg min-h-screen text-ink transition-colors">
       <HeaderBar
         t={t}
-        lang={lang}
-        onChangeLang={setLang}
-        theme={theme}
-        onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+        langPref={langPref}
+        onChangeLang={setLangPref}
+        themePref={themePref}
+        onChangeTheme={setThemePref}
         isLive={isSupabaseConfigured}
-        connectionStatus={connectionStatus}
         ingestEndpointUrl={ingestEndpointUrl}
         supabaseAnonKey={supabaseAnonKey}
         onResetDemo={handleResetDemo}
@@ -554,7 +630,7 @@ export default function App() {
         onToggleRules={() => setRulesOpen((prev) => !prev)}
       />
 
-      <main className="mx-auto max-w-[1220px] space-y-7 px-4 py-7 sm:px-6 sm:py-9">
+      <main className="mx-auto max-w-[1160px] space-y-7 px-4 py-7 sm:px-6 sm:py-9">
         {/* LW16 Day 1: Storage Versioning rules.json Rollback Panel */}
         <RulesVersioningPanel
           t={t}
@@ -627,6 +703,8 @@ export default function App() {
               onSelectLog={(log) => setSelectedLogId(log ? log.id : null)}
               activeTraceId={activeTraceId}
               onSelectTrace={setActiveTraceId}
+              traceSteps={traceSteps}
+              traceLoading={traceLoading}
             />
           </div>
         </div>
@@ -659,7 +737,7 @@ export default function App() {
         </section>
 
         {/* Clean Footer */}
-        <footer className="flex flex-wrap items-center justify-between gap-2 px-1 pb-4 text-xs text-ink-3">
+        <footer className="flex flex-wrap items-center justify-between gap-2 px-1 pb-6 text-xs text-ink-3">
           <div className="flex items-center gap-2">
             <span className="flex items-center gap-1" aria-hidden="true">
               <span className="h-1.5 w-1.5 rotate-45 bg-emerald-500" />
@@ -671,6 +749,14 @@ export default function App() {
           </div>
         </footer>
       </main>
+
+      {/* Pixel-Art Mini Harlequin OpenAI Companion with Prompt-Injection Shield */}
+      <MiniHarlequinAgent
+        t={t}
+        lang={lang}
+        logs={logs}
+        rulesTampered={rulesTampered}
+      />
     </div>
   );
 }
