@@ -4,6 +4,7 @@ import { AlertsPanel } from './components/AlertsPanel';
 import { HeaderBar, type ConnectionStatus } from './components/HeaderBar';
 import { LogStreamTable } from './components/LogStreamTable';
 import { MetricsOverview } from './components/MetricsOverview';
+import { StatusHeroBanner } from './components/StatusHeroBanner';
 import {
   RulesVersioningPanel,
   type RuleVersionRecord,
@@ -547,7 +548,7 @@ export default function App() {
         onToggleRules={() => setRulesOpen((prev) => !prev)}
       />
 
-      <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6">
+      <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 sm:py-7">
         {/* LW16 Day 1: Storage Versioning rules.json Rollback Panel */}
         <RulesVersioningPanel
           t={t}
@@ -560,31 +561,18 @@ export default function App() {
           onSimulateTampering={() => void handleSimulateTampering()}
           onRollback={(versionId) => void handleRollbackRules(versionId)}
         />
-        {/* Compact Pipeline Status & Feedback Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-zinc-200/90 bg-white/80 px-3.5 py-2 font-mono text-[11px] text-zinc-600 dark:border-zinc-800/80 dark:bg-zinc-950/75 dark:text-zinc-400">
-          <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1" aria-hidden="true">
-              <span className="h-1.5 w-1.5 rotate-45 bg-emerald-500" />
-              <span className="h-1.5 w-1.5 rotate-45 bg-amber-500" />
-              <span className="h-1.5 w-1.5 rotate-45 bg-rose-500" />
-              <span className="h-1.5 w-1.5 rotate-45 bg-indigo-500" />
-            </span>
-            <span>{t.statusBar.pipelineLabel}</span>
-          </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            {lastBatch && (
-              <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {t.statusBar.lastBatch(lastBatch.count, lastBatch.anomalies)}
-              </span>
-            )}
-          </div>
-        </div>
+        {/* Traffic-Light Hero Status Banner (3-second human-readable status) */}
+        <StatusHeroBanner
+          t={t}
+          logs={logs}
+          rulesTampered={rulesTampered}
+          onOpenRules={() => setRulesOpen(true)}
+        />
 
         {/* Dismissible Error Alert */}
         {errorMsg && (
-          <div className="flex items-center justify-between gap-3 rounded-md border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 font-mono text-xs text-rose-700 dark:text-rose-300">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />
               <span>{errorMsg}</span>
@@ -600,11 +588,11 @@ export default function App() {
           </div>
         )}
 
-        {/* KPI Cards + Real-Time SQL Rolling Window Z-Score Chart */}
+        {/* KPI Cards + Simplified Real-Time Risk Chart */}
         <MetricsOverview t={t} logs={logs} metrics={metrics} />
 
-        {/* Operational Grid: Log Stream + Inspector (8 cols) | Anomaly Alerts Feed (4 cols) */}
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+        {/* Operational Grid: Log Stream + Inspector (8 cols) | Security Alerts Feed (4 cols) */}
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="xl:col-span-8">
             <LogStreamTable
               t={t}
@@ -628,6 +616,28 @@ export default function App() {
             />
           </div>
         </div>
+
+        {/* Discreet Technical Pipeline Footer */}
+        <footer className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/70 bg-white/75 px-4 py-2.5 font-mono text-[11px] text-zinc-500 dark:border-zinc-800/60 dark:bg-zinc-950/70 dark:text-zinc-400">
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-1" aria-hidden="true">
+              <span className="h-1.5 w-1.5 rotate-45 bg-emerald-500" />
+              <span className="h-1.5 w-1.5 rotate-45 bg-amber-500" />
+              <span className="h-1.5 w-1.5 rotate-45 bg-rose-500" />
+              <span className="h-1.5 w-1.5 rotate-45 bg-indigo-500" />
+            </span>
+            <span>{t.statusBar.pipelineLabel}</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {lastBatch && (
+              <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                {t.statusBar.lastBatch(lastBatch.count, lastBatch.anomalies)}
+              </span>
+            )}
+          </div>
+        </footer>
       </main>
     </div>
   );

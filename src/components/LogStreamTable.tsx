@@ -112,7 +112,7 @@ export function LogStreamTable({
   ];
 
   return (
-    <section className="flex flex-col rounded-lg border border-zinc-200 bg-white/95 shadow-xs transition-colors dark:border-zinc-800/90 dark:bg-zinc-950/90">
+    <section className="flex flex-col rounded-2xl border border-zinc-200/75 bg-white/95 shadow-xs transition-colors dark:border-zinc-800/70 dark:bg-zinc-950/90">
       {/* Header + Filter Pills + Search */}
       <div className="flex flex-col gap-3 border-b border-zinc-100 px-4 py-3 dark:border-zinc-800/80">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

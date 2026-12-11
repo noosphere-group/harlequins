@@ -129,115 +129,49 @@ export function HeaderBar({
         <div className="bg-indigo-500" />
       </div>
 
-      <div className="mx-auto max-w-[1440px] px-4 py-3 sm:px-6">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          {/* Left: Brand Emblem + Wordmark + Status + Theme/Lang Switchers */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 shadow-xs dark:border-zinc-800 dark:bg-zinc-900/90">
-                <HarlequinLogo className="h-7 w-7" />
-              </div>
-
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-lg">
-                    {t.brand.name}
-                  </h1>
-                  <span className="inline-flex items-center rounded border border-zinc-300 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-700 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
-                    {t.brand.productPill}
-                  </span>
-                  <span
-                    title={statusBadge.hint}
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider ${statusBadge.pillClass}`}
-                  >
-                    <span className={`h-1.5 w-1.5 rounded-full ${statusBadge.dotClass}`} />
-                    {statusBadge.label}
-                  </span>
-                </div>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  {t.brand.tagline}
-                </p>
-              </div>
+      <div className="mx-auto max-w-[1440px] space-y-3 px-4 py-3.5 sm:px-6">
+        {/* Top Row: Brand Emblem + Wordmark + Utility Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200/80 bg-zinc-50 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/90">
+              <HarlequinLogo className="h-7 w-7" />
             </div>
 
-            {/* Mobile/Compact Right Utility Controls (also shown cleanly inline on desktop via lg:hidden / visible container) */}
-            <div className="flex items-center gap-2 lg:hidden">
-              <ThemeSquareSwitch theme={theme} onToggle={onToggleTheme} t={t} />
-              <LanguageToggle lang={lang} onChange={onChangeLang} t={t} />
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-lg">
+                  {t.brand.name}
+                </h1>
+                <span className="inline-flex items-center rounded-md border border-zinc-200/90 bg-zinc-100/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+                  {t.brand.productPill}
+                </span>
+                <span
+                  title={statusBadge.hint}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider ${statusBadge.pillClass}`}
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${statusBadge.dotClass}`} />
+                  {statusBadge.label}
+                </span>
+              </div>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                {t.brand.tagline}
+              </p>
             </div>
           </div>
 
-          {/* Right: Simulation Controls + cURL + Desktop Theme/Lang Switchers */}
+          {/* Right Utility Controls: Rules Versioning + cURL + Blanco/Negro + ES/EN */}
           <div className="flex flex-wrap items-center gap-2">
-            {/* 1. Normal Traffic */}
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => onSimulate('normal')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-700 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
-            >
-              <Waves className="h-3.5 w-3.5 text-emerald-500" />
-              <span>
-                {activeScenario === 'normal' ? t.controls.sending : t.controls.sendNormal}
-              </span>
-            </button>
-
-            {/* 2. Brute Force */}
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => onSimulate('brute_force')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-800 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
-            >
-              <ShieldAlert className="h-3.5 w-3.5 text-amber-500" />
-              <span>
-                {activeScenario === 'brute_force'
-                  ? t.controls.sending
-                  : t.controls.simulateBruteForce}
-              </span>
-            </button>
-
-            {/* 3. SQL Injection */}
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => onSimulate('sqli')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/35 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
-            >
-              <DatabaseZap className="h-3.5 w-3.5 text-rose-500" />
-              <span>
-                {activeScenario === 'sqli'
-                  ? t.controls.sending
-                  : t.controls.simulateSqlInjection}
-              </span>
-            </button>
-
-            {/* 4. 500 Spike */}
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={() => onSimulate('error_spike')}
-              className="inline-flex items-center gap-1.5 rounded-md border border-indigo-500/40 bg-indigo-500/10 px-2.5 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-indigo-500/35 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
-            >
-              <Flame className="h-3.5 w-3.5 text-indigo-500" />
-              <span>
-                {activeScenario === 'error_spike'
-                  ? t.controls.sending
-                  : t.controls.simulateErrorSpike}
-              </span>
-            </button>
-
             {/* Rules Versioning Drawer Toggle (LW16 Day 1) */}
             <button
               type="button"
               onClick={onToggleRules}
               aria-expanded={rulesOpen}
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
                 rulesTampered
-                  ? 'border-rose-500/50 bg-rose-500/15 text-rose-700 hover:bg-rose-500/25 dark:text-rose-300'
+                  ? 'border-rose-500/45 bg-rose-500/12 text-rose-700 hover:bg-rose-500/20 dark:text-rose-300'
                   : rulesOpen
                     ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
-                    : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
+                    : 'border-zinc-200/90 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
               }`}
             >
               <span
@@ -254,10 +188,10 @@ export function HeaderBar({
               type="button"
               onClick={() => setCurlOpen((prev) => !prev)}
               aria-expanded={curlOpen}
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs font-medium transition ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-xs font-medium transition ${
                 curlOpen
                   ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
-                  : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
+                  : 'border-zinc-200/90 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
               }`}
             >
               <Terminal className="h-3.5 w-3.5" />
@@ -269,19 +203,84 @@ export function HeaderBar({
                 type="button"
                 onClick={onResetDemo}
                 title={t.controls.resetDemo}
-                className="inline-flex items-center gap-1 rounded-md border border-zinc-200 bg-zinc-50 px-2 py-1.5 text-xs text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-200/80 bg-zinc-50 px-2.5 py-1.5 text-xs text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span className="hidden xl:inline">{t.controls.resetDemo}</span>
+                <span className="hidden sm:inline">{t.controls.resetDemo}</span>
               </button>
             )}
 
-            {/* Desktop Blanco/Negro Square Switcher + ES/EN Language Toggle */}
-            <div className="hidden items-center gap-2 border-l border-zinc-200 pl-2.5 dark:border-zinc-800 lg:flex">
+            <div className="flex items-center gap-2 border-l border-zinc-200/80 pl-2.5 dark:border-zinc-800">
               <ThemeSquareSwitch theme={theme} onToggle={onToggleTheme} t={t} />
               <LanguageToggle lang={lang} onChange={onChangeLang} t={t} />
             </div>
           </div>
+        </div>
+
+        {/* Guided Live Shield Test Bar */}
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200/70 bg-zinc-50/85 px-3.5 py-2.5 dark:border-zinc-800/70 dark:bg-zinc-900/55">
+          <span className="mr-1 inline-flex items-center gap-2 text-xs font-semibold text-zinc-700 dark:text-zinc-200">
+            <span className="h-2 w-2 rotate-45 bg-emerald-500" aria-hidden="true" />
+            {t.controls.testShieldLabel}
+          </span>
+
+          {/* 1. Normal Traffic */}
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => onSimulate('normal')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-300 dark:hover:bg-emerald-500/20"
+          >
+            <Waves className="h-3.5 w-3.5 text-emerald-500" />
+            <span>
+              {activeScenario === 'normal' ? t.controls.sending : t.controls.sendNormal}
+            </span>
+          </button>
+
+          {/* 2. Brute Force */}
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => onSimulate('brute_force')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-800 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20"
+          >
+            <ShieldAlert className="h-3.5 w-3.5 text-amber-500" />
+            <span>
+              {activeScenario === 'brute_force'
+                ? t.controls.sending
+                : t.controls.simulateBruteForce}
+            </span>
+          </button>
+
+          {/* 3. SQL Injection */}
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => onSimulate('sqli')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/25 dark:bg-rose-500/10 dark:text-rose-300 dark:hover:bg-rose-500/20"
+          >
+            <DatabaseZap className="h-3.5 w-3.5 text-rose-500" />
+            <span>
+              {activeScenario === 'sqli'
+                ? t.controls.sending
+                : t.controls.simulateSqlInjection}
+            </span>
+          </button>
+
+          {/* 4. 500 Spike */}
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => onSimulate('error_spike')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-700 transition hover:bg-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-indigo-500/25 dark:bg-indigo-500/10 dark:text-indigo-300 dark:hover:bg-indigo-500/20"
+          >
+            <Flame className="h-3.5 w-3.5 text-indigo-500" />
+            <span>
+              {activeScenario === 'error_spike'
+                ? t.controls.sending
+                : t.controls.simulateErrorSpike}
+            </span>
+          </button>
         </div>
 
         {/* Collapsible Copyable cURL Command Drawer */}

@@ -15,6 +15,7 @@ export interface Translations {
     demoInteractiveHint: string;
   };
   controls: {
+    testShieldLabel: string;
     themeToggleLight: string;
     themeToggleDark: string;
     themeLabelDark: string;
@@ -28,6 +29,24 @@ export interface Translations {
     rulesButton: string;
     sending: string;
     resetDemo: string;
+  };
+  statusBanner: {
+    protectedBadge: string;
+    warningBadge: string;
+    dangerBadge: string;
+    tamperedBadge: string;
+    protectedTitle: string;
+    protectedSubtitle: string;
+    alertTitle: string;
+    tamperedTitle: string;
+    tamperedSubtitle: string;
+    restoreRulesAction: string;
+    reasonBruteForce: string;
+    reasonSqli: string;
+    reasonErrorSpike: string;
+    reasonNovel: string;
+    reasonSuspicious: string;
+    blockedSummaryLabel: string;
   };
   curlDrawer: {
     title: string;
@@ -74,6 +93,15 @@ export interface Translations {
     subtitle: string;
     novelBadge: string;
     knownBadge: string;
+    humanTitleSqli: string;
+    humanTitleBruteForce: string;
+    humanTitleErrorSpike: string;
+    humanTitleNovel: string;
+    humanTitleKnown: string;
+    aiBlockedLine: string;
+    aiBlockedNovelLine: string;
+    showTechDetails: string;
+    hideTechDetails: string;
     zScoreLabel: string;
     similarityLabel: string;
     similarCountLabel: (count: number) => string;
@@ -178,6 +206,7 @@ export const translations: Record<Language, Translations> = {
       demoInteractiveHint: 'Motor SQL + pgvector local activo (sin .env)',
     },
     controls: {
+      testShieldLabel: 'Prueba el escudo en vivo:',
       themeToggleLight: 'Cambiar a tema Blanco (Light)',
       themeToggleDark: 'Cambiar a tema Negro (Dark)',
       themeLabelDark: 'Negro',
@@ -191,6 +220,24 @@ export const translations: Record<Language, Translations> = {
       rulesButton: 'Reglas v1',
       sending: 'Enviando...',
       resetDemo: 'Reiniciar',
+    },
+    statusBanner: {
+      protectedBadge: 'ESCUDO ACTIVO',
+      warningBadge: 'PRECAUCIÓN',
+      dangerBadge: 'ATAQUE BLOQUEADO',
+      tamperedBadge: 'INTEGRIDAD EN RIESGO',
+      protectedTitle: 'Sistema Protegido — Tráfico normal',
+      protectedSubtitle: 'Harlequins monitorea todas las peticiones en tiempo real sin amenazas activas.',
+      alertTitle: '¡Alerta! Ataque detectado y bloqueado',
+      tamperedTitle: '¡Alerta! Reglas de protección alteradas',
+      tamperedSubtitle: 'Alguien desactivó las alertas en rules.json. Restaura una versión sana en un clic.',
+      restoreRulesAction: 'Restaurar reglas',
+      reasonBruteForce: 'Alguien está intentando adivinar contraseñas repetidamente.',
+      reasonSqli: 'Intento de robo de datos bloqueado (inyección SQL).',
+      reasonErrorSpike: 'Se detectó un pico inusual de errores en el servidor.',
+      reasonNovel: 'Se detectó un comportamiento nunca antes visto y fue aislado por la IA.',
+      reasonSuspicious: 'Intento de acceso sospechoso detectado y bloqueado automáticamente.',
+      blockedSummaryLabel: 'Amenazas bloqueadas',
     },
     curlDrawer: {
       title: 'Ingesta directa vía API / cURL',
@@ -207,43 +254,52 @@ export const translations: Record<Language, Translations> = {
       liveNote: 'Conectado a tu proyecto Supabase: el evento aparecerá en el stream en milisegundos vía Realtime.',
     },
     metrics: {
-      eventsPerMin: 'Eventos / min',
-      eventsSub: (total, avgLatency) => `${total} eventos en ventana · ${avgLatency} ms latencia prom.`,
-      anomalyRate: 'Tasa de anomalías',
-      anomalySub: (anomalies, total) => `${anomalies} detectadas de ${total} eventos totales`,
-      activeAlerts: 'Alertas activas',
-      alertsSub: (criticalCount, maxZ) => `${criticalCount} críticas · Z-Score máx. ${maxZ}σ`,
-      novelClusters: 'Clusters nuevos (pgvector)',
-      novelSub: (novelCount, totalClusters) => `${novelCount} patrones inéditos · ${totalClusters} clusters activos`,
-      chartTitle: 'Ventana SQL Rolling — Tasa de error & Z-Score',
-      chartSubtitle: 'AVG() OVER (...) ± 2σ STDDEV() · Detección estadística de picos en PostgreSQL',
-      legendErrorRate: 'Tasa de error / anomalía (%)',
-      legendRollingAvg: 'Media móvil (AVG)',
-      legendStddevBand: 'Banda ±2σ (STDDEV)',
-      legendSpike: 'Pico anómalo (Z ≥ 2.0)',
-      tooltipBucket: 'Ventana',
-      tooltipEvents: 'Eventos',
-      tooltipErrors: 'Anómalos / 4xx-5xx',
-      tooltipErrorRate: 'Tasa error',
-      tooltipAvg: 'Media móvil',
-      tooltipStddev: 'Desv. estándar',
-      tooltipZScore: 'Z-Score',
-      spikeFlag: 'PICO ANÓMALO',
-      baselineFlag: 'DENTRO DE BASELINE',
-      noData: 'Esperando telemetría de ventana móvil...',
+      eventsPerMin: 'Actividad / min',
+      eventsSub: (total, avgLatency) => `${total} peticiones recientes · ${avgLatency} ms respuesta`,
+      anomalyRate: 'Nivel de amenazas',
+      anomalySub: (anomalies, total) => `${anomalies} bloqueadas de ${total} peticiones`,
+      activeAlerts: 'Ataques bloqueados',
+      alertsSub: (criticalCount) => `${criticalCount} de riesgo alto detectados en vivo`,
+      novelClusters: 'Patrones nuevos (IA)',
+      novelSub: (novelCount, totalClusters) => `${novelCount} nunca vistos · ${totalClusters} grupos en memoria`,
+      chartTitle: 'Nivel de riesgo en tiempo real',
+      chartSubtitle: 'Seguimiento continuo del tráfico · Los picos rojos marcan ataques bloqueados al instante',
+      legendErrorRate: 'Nivel de riesgo',
+      legendRollingAvg: 'Promedio normal',
+      legendStddevBand: 'Rango normal',
+      legendSpike: 'Pico de ataque',
+      tooltipBucket: 'Hora',
+      tooltipEvents: 'Peticiones',
+      tooltipErrors: 'Sospechosas',
+      tooltipErrorRate: 'Nivel de riesgo',
+      tooltipAvg: 'Promedio normal',
+      tooltipStddev: 'Variación normal',
+      tooltipZScore: 'Intensidad',
+      spikeFlag: 'Pico de ataque',
+      baselineFlag: 'Nivel normal',
+      noData: 'Esperando actividad en vivo...',
     },
     alerts: {
-      title: 'Alertas de Anomalías',
-      subtitle: 'Reglas SQL + Z-Score estadístico + Memoria vectorial pgvector',
-      novelBadge: 'PATRÓN NUEVO',
-      knownBadge: 'PATRÓN CONOCIDO',
+      title: 'Alertas de Seguridad',
+      subtitle: 'Resumen claro de amenazas detenidas automáticamente',
+      novelBadge: 'NUEVO',
+      knownBadge: 'CONOCIDO',
+      humanTitleSqli: 'Intento de robo de datos bloqueado',
+      humanTitleBruteForce: 'Intento de adivinar contraseñas bloqueado',
+      humanTitleErrorSpike: 'Pico inusual de errores detectado',
+      humanTitleNovel: 'Intento de acceso sospechoso (Nuevo)',
+      humanTitleKnown: 'Ataque conocido bloqueado',
+      aiBlockedLine: 'Bloqueado automáticamente por la memoria de IA.',
+      aiBlockedNovelLine: 'Bloqueado automáticamente por la memoria de IA — patrón nuevo.',
+      showTechDetails: 'Ver detalles técnicos',
+      hideTechDetails: 'Ocultar detalles técnicos',
       zScoreLabel: 'Z-Score',
       similarityLabel: 'Similitud pgvector',
       similarCountLabel: (count) => `${count} ${count === 1 ? 'incidente similar' : 'incidentes similares'}`,
       firstSeenLabel: 'Primer avistamiento en memoria vectorial',
       clusterLabel: 'Cluster',
-      emptyTitle: 'Sin alertas activas todavía',
-      emptySubtitle: 'Dispara una simulación arriba o envía logs vía cURL para activar el motor pgSIEM.',
+      emptyTitle: 'Todo en orden — sin alertas activas',
+      emptySubtitle: 'Usa los botones de "Prueba el escudo en vivo" arriba para simular un ataque.',
       inspectAction: 'Inspeccionar',
       totalCount: (count) => `${count} alertas`,
       traceLabel: 'Trace',
@@ -346,6 +402,7 @@ export const translations: Record<Language, Translations> = {
       demoInteractiveHint: 'Local SQL + pgvector simulator active (no .env)',
     },
     controls: {
+      testShieldLabel: 'Test the shield live:',
       themeToggleLight: 'Switch to Light theme (Blanco)',
       themeToggleDark: 'Switch to Dark theme (Negro)',
       themeLabelDark: 'Dark',
@@ -357,8 +414,26 @@ export const translations: Record<Language, Translations> = {
       simulateErrorSpike: 'Simulate 500 Spike',
       curlButton: 'cURL',
       rulesButton: 'Rules Versioning',
-      sending: 'Ingesting...',
+      sending: 'Sending...',
       resetDemo: 'Reset',
+    },
+    statusBanner: {
+      protectedBadge: 'SHIELD ACTIVE',
+      warningBadge: 'CAUTION',
+      dangerBadge: 'ATTACK BLOCKED',
+      tamperedBadge: 'INTEGRITY AT RISK',
+      protectedTitle: 'System Protected — Normal traffic',
+      protectedSubtitle: 'Harlequins is monitoring all requests in real time with no active threats.',
+      alertTitle: 'Alert! Attack detected and blocked',
+      tamperedTitle: 'Alert! Protection rules were tampered with',
+      tamperedSubtitle: 'Alerting rules in rules.json were disabled. Restore a healthy version in one click.',
+      restoreRulesAction: 'Restore rules',
+      reasonBruteForce: 'Someone is repeatedly trying to guess passwords.',
+      reasonSqli: 'Data theft attempt blocked (SQL injection).',
+      reasonErrorSpike: 'An unusual spike of server errors was detected.',
+      reasonNovel: 'Never-before-seen behavior was detected and isolated by AI.',
+      reasonSuspicious: 'Suspicious access attempt detected and blocked automatically.',
+      blockedSummaryLabel: 'Threats blocked',
     },
     curlDrawer: {
       title: 'Direct Ingestion via API / cURL',
@@ -375,43 +450,52 @@ export const translations: Record<Language, Translations> = {
       liveNote: 'Connected to your Supabase project: ingested logs stream into the UI in milliseconds via Realtime.',
     },
     metrics: {
-      eventsPerMin: 'Events / min',
-      eventsSub: (total, avgLatency) => `${total} events in window · ${avgLatency} ms avg latency`,
-      anomalyRate: 'Anomaly Rate',
-      anomalySub: (anomalies, total) => `${anomalies} flagged out of ${total} total events`,
-      activeAlerts: 'Active Alerts',
-      alertsSub: (criticalCount, maxZ) => `${criticalCount} critical · Peak Z-Score ${maxZ}σ`,
-      novelClusters: 'Novel Threat Clusters',
-      novelSub: (novelCount, totalClusters) => `${novelCount} novel patterns · ${totalClusters} active clusters`,
-      chartTitle: 'SQL Rolling Window — Error Rate & Z-Score',
-      chartSubtitle: 'AVG() OVER (...) ± 2σ STDDEV() · Real-time statistical anomaly detection in PostgreSQL',
-      legendErrorRate: 'Error / Anomaly Rate (%)',
-      legendRollingAvg: 'Rolling AVG',
-      legendStddevBand: '±2σ STDDEV Band',
-      legendSpike: 'Anomaly Spike (Z ≥ 2.0)',
-      tooltipBucket: 'Bucket',
-      tooltipEvents: 'Events',
-      tooltipErrors: 'Anomalies / 4xx-5xx',
-      tooltipErrorRate: 'Error Rate',
-      tooltipAvg: 'Rolling AVG',
-      tooltipStddev: 'STDDEV',
-      tooltipZScore: 'Z-Score',
-      spikeFlag: 'ANOMALY SPIKE',
-      baselineFlag: 'WITHIN BASELINE',
-      noData: 'Waiting for rolling window telemetry...',
+      eventsPerMin: 'Activity / min',
+      eventsSub: (total, avgLatency) => `${total} recent requests · ${avgLatency} ms response`,
+      anomalyRate: 'Threat level',
+      anomalySub: (anomalies, total) => `${anomalies} blocked out of ${total} requests`,
+      activeAlerts: 'Blocked attacks',
+      alertsSub: (criticalCount) => `${criticalCount} high-risk incidents stopped live`,
+      novelClusters: 'New patterns (AI)',
+      novelSub: (novelCount, totalClusters) => `${novelCount} unseen · ${totalClusters} memory groups`,
+      chartTitle: 'Real-Time Risk Level',
+      chartSubtitle: 'Continuous live monitoring · Red peaks highlight blocked attacks instantly',
+      legendErrorRate: 'Risk level',
+      legendRollingAvg: 'Normal average',
+      legendStddevBand: 'Normal range',
+      legendSpike: 'Attack peak',
+      tooltipBucket: 'Time',
+      tooltipEvents: 'Requests',
+      tooltipErrors: 'Suspicious',
+      tooltipErrorRate: 'Risk level',
+      tooltipAvg: 'Normal avg',
+      tooltipStddev: 'Normal spread',
+      tooltipZScore: 'Intensity',
+      spikeFlag: 'Attack peak',
+      baselineFlag: 'Normal level',
+      noData: 'Waiting for live activity...',
     },
     alerts: {
-      title: 'Anomaly Alerts',
-      subtitle: 'SQL Rules + Statistical Z-Score + pgvector Threat Memory',
-      novelBadge: 'NOVEL THREAT',
-      knownBadge: 'KNOWN PATTERN',
+      title: 'Security Alerts',
+      subtitle: 'Plain-language summary of automatically blocked threats',
+      novelBadge: 'NEW',
+      knownBadge: 'KNOWN',
+      humanTitleSqli: 'Data theft attempt blocked',
+      humanTitleBruteForce: 'Password guessing attack blocked',
+      humanTitleErrorSpike: 'Unusual server error spike detected',
+      humanTitleNovel: 'Suspicious access attempt (New)',
+      humanTitleKnown: 'Known attack blocked',
+      aiBlockedLine: 'Automatically blocked by AI memory.',
+      aiBlockedNovelLine: 'Automatically blocked by AI memory — new pattern.',
+      showTechDetails: 'View technical details',
+      hideTechDetails: 'Hide technical details',
       zScoreLabel: 'Z-Score',
       similarityLabel: 'pgvector Similarity',
       similarCountLabel: (count) => `${count} similar ${count === 1 ? 'incident' : 'incidents'}`,
       firstSeenLabel: 'First sighting in vector memory',
       clusterLabel: 'Cluster',
-      emptyTitle: 'No active alerts yet',
-      emptySubtitle: 'Trigger an attack simulation above or POST logs via cURL to engage pgSIEM.',
+      emptyTitle: 'All clear — no active alerts',
+      emptySubtitle: 'Use the "Test the shield live" buttons above to simulate an attack.',
       inspectAction: 'Inspect',
       totalCount: (count) => `${count} alerts`,
       traceLabel: 'Trace',

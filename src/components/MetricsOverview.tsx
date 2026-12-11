@@ -179,21 +179,16 @@ export function MetricsOverview({ t, logs, metrics }: MetricsOverviewProps) {
   ];
 
   return (
-    <section className="space-y-4">
+    <section className="space-y-5">
       {/* 4 KPI Cards with subtle Harlequin diamond color accents */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((card) => (
           <div
             key={card.label}
-            className={`relative overflow-hidden rounded-lg border border-zinc-200 border-t-2 ${card.accentBorder} bg-white/95 p-4 shadow-xs transition-colors dark:border-zinc-800/90 dark:bg-zinc-950/90`}
+            className="relative overflow-hidden rounded-2xl border border-zinc-200/75 bg-white/95 p-5 shadow-xs transition-colors dark:border-zinc-800/70 dark:bg-zinc-950/90"
           >
-            {/* Subtle corner Harlequin micro-grid accent */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-4 -top-4 h-14 w-14 rotate-45 border border-zinc-200/70 dark:border-zinc-800/70"
-            />
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
                 {card.label}
               </span>
               <span
@@ -202,50 +197,53 @@ export function MetricsOverview({ t, logs, metrics }: MetricsOverviewProps) {
               />
             </div>
 
-            <div className={`mt-2 font-mono text-2xl font-bold tracking-tight ${card.valueClass}`}>
+            <div className={`mt-2.5 text-3xl font-bold tracking-tight tabular-nums ${card.valueClass}`}>
               {card.value}
             </div>
-            <p className="mt-1 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1.5 text-xs text-zinc-500 dark:text-zinc-400">
               {card.sub}
             </p>
           </div>
         ))}
       </div>
 
-      {/* Live SVG Rolling Error-Rate & SQL Window Function Z-Score Chart */}
-      <div className="rounded-lg border border-zinc-200 bg-white/95 p-4 shadow-xs transition-colors dark:border-zinc-800/90 dark:bg-zinc-950/90">
-        <div className="flex flex-col gap-3 border-b border-zinc-100 pb-3 dark:border-zinc-800/80 lg:flex-row lg:items-center lg:justify-between">
+      {/* Simplified Real-Time Risk Level Chart */}
+      <div className="rounded-2xl border border-zinc-200/75 bg-white/95 p-5 shadow-xs transition-colors dark:border-zinc-800/70 dark:bg-zinc-950/90 sm:p-6">
+        <div className="flex flex-col gap-3 border-b border-zinc-100 pb-4 dark:border-zinc-800/70 lg:flex-row lg:items-center lg:justify-between">
           <div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className="h-2.5 w-2.5 rotate-45 bg-emerald-500" aria-hidden="true" />
-              <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-100">
+              <h2 className="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
                 {t.metrics.chartTitle}
               </h2>
               {latestMetric && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[11px] font-semibold ${
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
                     latestMetric.is_spike
-                      ? 'border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-400'
-                      : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                      ? 'bg-rose-500/12 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
+                      : 'bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
                   }`}
                 >
-                  <span>Z = {latestMetric.z_score.toFixed(2)}σ</span>
-                  <span>·</span>
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      latestMetric.is_spike ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500'
+                    }`}
+                  />
                   <span>
                     {latestMetric.is_spike ? t.metrics.spikeFlag : t.metrics.baselineFlag}
                   </span>
                 </span>
               )}
             </div>
-            <p className="mt-0.5 font-mono text-[11px] text-zinc-500 dark:text-zinc-400">
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
               {t.metrics.chartSubtitle}
             </p>
           </div>
 
-          {/* Chart Legend */}
-          <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-600 dark:text-zinc-400">
+          {/* Clean Chart Legend */}
+          <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-600 dark:text-zinc-400">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-0.5 w-3.5 bg-emerald-500" />
+              <span className="h-0.5 w-3.5 rounded-full bg-emerald-500" />
               {t.metrics.legendErrorRate}
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -253,7 +251,7 @@ export function MetricsOverview({ t, logs, metrics }: MetricsOverviewProps) {
               {t.metrics.legendRollingAvg}
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-3.5 rounded-[2px] bg-indigo-500/20 border border-indigo-500/40" />
+              <span className="h-2.5 w-3.5 rounded-[2px] bg-indigo-500/15" />
               {t.metrics.legendStddevBand}
             </span>
             <span className="inline-flex items-center gap-1.5">
@@ -286,13 +284,13 @@ export function MetricsOverview({ t, logs, metrics }: MetricsOverviewProps) {
                       {t.metrics.tooltipBucket}: {formatTimeLabel(activePoint.metric.bucket)}
                     </span>
                     <span
-                      className={`font-mono text-[10px] font-bold ${
+                      className={`text-[11px] font-semibold ${
                         activePoint.metric.is_spike
                           ? 'text-rose-600 dark:text-rose-400'
                           : 'text-emerald-600 dark:text-emerald-400'
                       }`}
                     >
-                      Z {activePoint.metric.z_score.toFixed(2)}σ
+                      {activePoint.metric.is_spike ? t.metrics.spikeFlag : t.metrics.baselineFlag}
                     </span>
                   </div>
                   <div className="mt-1.5 grid grid-cols-2 gap-x-2 gap-y-1 font-mono text-[10px]">
@@ -443,15 +441,6 @@ export function MetricsOverview({ t, logs, metrics }: MetricsOverviewProps) {
                             stroke="#fff"
                             strokeWidth="1.25"
                           />
-                          {/* Z-Score callout tag on spike */}
-                          <text
-                            x={0}
-                            y={-13}
-                            textAnchor="middle"
-                            className="fill-rose-600 font-mono text-[9px] font-bold dark:fill-rose-400"
-                          >
-                            {p.metric.z_score.toFixed(1)}σ
-                          </text>
                         </g>
                       ) : (
                         <circle
