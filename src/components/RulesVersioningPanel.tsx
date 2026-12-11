@@ -1,4 +1,14 @@
-import { AlertTriangle, CheckCircle2, History, RotateCcw, ShieldAlert, X } from 'lucide-react';
+import { useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import type { Translations } from '../lib/i18n';
 import type { RulesConfig } from '../lib/simulator';
 
@@ -32,7 +42,6 @@ function formatVersionTime(iso: string): string {
     day: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-    second: '2-digit',
     hour12: false,
   });
 }
@@ -48,190 +57,186 @@ export function RulesVersioningPanel({
   onSimulateTampering,
   onRollback,
 }: RulesVersioningPanelProps) {
+  const [showTech, setShowTech] = useState(false);
+
   if (!open) return null;
 
   const activeVersion =
     versions.find((v) => v.version_id === activeVersionId) ?? versions[0];
   const isTampered = activeVersion?.status === 'TAMPERED';
+  const rules = activeVersion?.rules;
+
+  const protections = [
+    { label: t.rules.protections.sqli, enabled: rules?.sqli_enabled ?? true },
+    { label: t.rules.protections.bruteForce, enabled: rules?.brute_force_enabled ?? true },
+    { label: t.rules.protections.spikes, enabled: rules?.zscore_enabled ?? true },
+  ];
 
   return (
-    <section className="rounded-lg border border-zinc-200 bg-white/95 p-4 shadow-sm transition-colors dark:border-zinc-800/90 dark:bg-zinc-950/95">
+    <section className="rounded-3xl border border-line bg-card p-6 shadow-xs">
       {/* Header */}
-      <div className="flex flex-col gap-3 border-b border-zinc-100 pb-3 dark:border-zinc-800/80 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <History className="h-4 w-4 text-indigo-500" />
-            <h2 className="text-sm font-semibold tracking-tight text-zinc-950 dark:text-zinc-100">
-              {t.rulesPanel.title}
-            </h2>
-            <span className="rounded border border-zinc-200 bg-zinc-100 px-1.5 py-0.5 font-mono text-[10px] text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-              siem-rules/rules.json
-            </span>
-            <span
-              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider ${
-                isTampered
-                  ? 'border-rose-500/50 bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                  : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isTampered ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500'
-                }`}
-              />
-              {isTampered ? t.rulesPanel.tamperedBadge : t.rulesPanel.healthyBadge}
-            </span>
+      <div className="flex flex-col gap-3 border-b border-line pb-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="max-w-2xl">
+          <div className="flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rotate-45 bg-indigo-500" aria-hidden="true" />
+            <h2 className="text-lg font-bold tracking-tight text-ink">{t.rules.title}</h2>
           </div>
-          <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-            {t.rulesPanel.subtitle}
-          </p>
+          <p className="mt-1 text-sm leading-relaxed text-ink-2">{t.rules.subtitle}</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <button
             type="button"
             disabled={busyAction !== null}
             onClick={onSimulateTampering}
-            className="inline-flex items-center gap-1.5 rounded-md border border-rose-500/40 bg-rose-500/10 px-2.5 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:border-rose-500/35 dark:text-rose-300 dark:hover:bg-rose-500/20"
+            className="inline-flex items-center gap-2 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-500/20 disabled:opacity-50 dark:text-rose-300"
           >
-            <ShieldAlert className="h-3.5 w-3.5 text-rose-500" />
-            <span>
-              {busyAction === 'tamper'
-                ? t.rulesPanel.simulating
-                : t.rulesPanel.simulateTampering}
-            </span>
+            <ShieldAlert className="h-4 w-4 text-rose-500" />
+            <span>{busyAction === 'tamper' ? t.rules.sabotaging : t.rules.sabotage}</span>
           </button>
 
           <button
             type="button"
             onClick={onClose}
-            aria-label={t.rulesPanel.close}
-            className="rounded-md border border-zinc-200 p-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            aria-label={t.rules.close}
+            className="rounded-xl border border-line p-2 text-ink-3 transition hover:bg-card-2 hover:text-ink"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
       </div>
 
-      {/* Integrity Banner (TAMPERED warning vs HEALTHY verified) */}
+      {/* Plain-language Status Banner */}
       <div
-        className={`mt-3 flex items-start gap-2.5 rounded-md border px-3 py-2.5 font-mono text-xs ${
+        className={`mt-4 flex items-center gap-3 rounded-2xl border px-4 py-3 text-sm font-medium ${
           isTampered
-            ? 'border-rose-500/45 bg-rose-500/10 text-rose-800 dark:text-rose-200'
-            : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
+            ? 'border-rose-500/35 bg-rose-500/10 text-rose-800 dark:text-rose-200'
+            : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200'
         }`}
       >
         {isTampered ? (
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+          <AlertTriangle className="h-5 w-5 shrink-0 text-rose-500" />
         ) : (
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+          <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
         )}
-        <span>{isTampered ? t.rulesPanel.tamperedBanner : t.rulesPanel.healthyBanner}</span>
+        <span>{isTampered ? t.rules.tamperedBanner : t.rules.healthyBanner}</span>
       </div>
 
       {errorMsg && (
-        <div className="mt-2.5 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 font-mono text-[11px] text-amber-800 dark:text-amber-300">
+        <div className="mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
           {errorMsg}
         </div>
       )}
 
-      {/* Version History Table + Active Snapshot */}
-      <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-8">
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            {t.rulesPanel.historyTitle}
-          </h3>
-          <div className="max-h-56 overflow-auto rounded-md border border-zinc-200 dark:border-zinc-800">
-            <table className="w-full border-collapse text-left font-mono text-[11px]">
-              <thead className="sticky top-0 border-b border-zinc-200 bg-zinc-50 text-[10px] uppercase tracking-wider text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-                <tr>
-                  <th className="px-3 py-2">{t.rulesPanel.versionIdCol}</th>
-                  <th className="px-3 py-2">{t.rulesPanel.timestampCol}</th>
-                  <th className="px-3 py-2">{t.rulesPanel.statusCol}</th>
-                  <th className="hidden px-3 py-2 sm:table-cell">{t.rulesPanel.noteCol}</th>
-                  <th className="px-3 py-2 text-right">{t.rulesPanel.actionCol}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                {versions.map((ver) => {
-                  const isActive = ver.version_id === activeVersionId;
-                  const verTampered = ver.status === 'TAMPERED';
-                  const isRollingBack = busyAction === ver.version_id;
-
-                  return (
-                    <tr
-                      key={ver.version_id}
-                      className={
-                        isActive
-                          ? 'bg-indigo-500/[0.06] dark:bg-indigo-500/[0.09]'
-                          : 'hover:bg-zinc-50 dark:hover:bg-zinc-900/60'
-                      }
-                    >
-                      <td className="whitespace-nowrap px-3 py-2 font-semibold text-zinc-900 dark:text-zinc-100">
-                        <div className="flex items-center gap-1.5">
-                          <span>{ver.version_id}</span>
-                          {isActive && (
-                            <span className="rounded bg-indigo-500/15 px-1.5 py-0.5 text-[9px] font-bold text-indigo-700 dark:text-indigo-300">
-                              {t.rulesPanel.activeVersionTag}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-zinc-500 dark:text-zinc-400">
-                        {formatVersionTime(ver.created_at)}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2">
-                        <span
-                          className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
-                            verTampered
-                              ? 'border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300'
-                              : 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                          }`}
-                        >
-                          {ver.status}
-                        </span>
-                      </td>
-                      <td className="hidden max-w-[200px] truncate px-3 py-2 text-zinc-600 dark:text-zinc-400 sm:table-cell">
-                        {ver.summary}
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2 text-right">
-                        {!isActive && !verTampered ? (
-                          <button
-                            type="button"
-                            disabled={busyAction !== null}
-                            onClick={() => onRollback(ver.version_id)}
-                            className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-[10px] font-semibold text-emerald-700 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-50 dark:text-emerald-300"
-                          >
-                            <RotateCcw className="h-3 w-3" />
-                            <span>
-                              {isRollingBack
-                                ? t.rulesPanel.rollingBack
-                                : t.rulesPanel.rollbackButton}
-                            </span>
-                          </button>
-                        ) : (
-                          <span className="text-zinc-400">—</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+      {/* 3 Visual Protection Status Cards */}
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {protections.map((item) => (
+          <div
+            key={item.label}
+            className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-paper/70 px-4 py-3"
+          >
+            <div className="flex items-center gap-2.5">
+              <ShieldCheck
+                className={`h-4 w-4 shrink-0 ${
+                  item.enabled ? 'text-emerald-500' : 'text-rose-500'
+                }`}
+              />
+              <span className="text-sm font-medium text-ink">{item.label}</span>
+            </div>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                item.enabled
+                  ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-rose-500/14 text-rose-700 dark:text-rose-300'
+              }`}
+            >
+              {item.enabled ? t.rules.on : t.rules.off}
+            </span>
           </div>
-        </div>
+        ))}
+      </div>
 
-        {/* Active JSON Snapshot */}
-        <div className="flex flex-col lg:col-span-4">
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-            {t.rulesPanel.configPreviewTitle}
-          </h3>
-          <pre className="flex-1 overflow-auto rounded-md border border-zinc-200 bg-zinc-50 p-3 font-mono text-[11px] leading-relaxed text-zinc-800 dark:border-zinc-800 dark:bg-[#050507] dark:text-emerald-300/90">
-            <code>
-              {activeVersion ? JSON.stringify(activeVersion.rules, null, 2) : '{}'}
-            </code>
-          </pre>
+      {/* Backups List (1-click Restore) */}
+      <div className="mt-5">
+        <h3 className="text-sm font-bold text-ink">{t.rules.historyTitle}</h3>
+        <div className="mt-2.5 space-y-2">
+          {versions.map((ver, index) => {
+            const isActive = ver.version_id === activeVersionId;
+            const verTampered = ver.status === 'TAMPERED';
+            const isRollingBack = busyAction === ver.version_id;
+
+            return (
+              <div
+                key={ver.version_id}
+                className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 transition ${
+                  isActive
+                    ? 'border-indigo-500/40 bg-indigo-500/[0.07]'
+                    : 'border-line bg-paper/60'
+                }`}
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className={`h-2.5 w-2.5 rotate-45 ${
+                      verTampered ? 'bg-rose-500' : 'bg-emerald-500'
+                    }`}
+                  />
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-ink">
+                        {verTampered ? t.rules.sabotagedVersion : t.rules.safeVersion} #{versions.length - index}
+                      </span>
+                      {isActive && (
+                        <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                          {t.rules.inUse}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-xs text-ink-3">{formatVersionTime(ver.created_at)}</p>
+                  </div>
+                </div>
+
+                <div>
+                  {!isActive && !verTampered ? (
+                    <button
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={() => onRollback(ver.version_id)}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>{isRollingBack ? t.rules.restoring : t.rules.restore}</span>
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
         </div>
+      </div>
+
+      {/* Collapsible Technical JSON + Storage Version Info for Judges */}
+      <div className="mt-4 border-t border-line pt-3">
+        <button
+          type="button"
+          onClick={() => setShowTech((prev) => !prev)}
+          aria-expanded={showTech}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3 transition hover:text-ink"
+        >
+          {showTech ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+          <span>{showTech ? t.rules.hideTechDetails : t.rules.techDetails}</span>
+        </button>
+
+        {showTech && (
+          <div className="mt-3 space-y-2 rounded-2xl border border-line bg-paper/75 p-4">
+            <p className="font-mono text-[11px] text-ink-3">{t.rules.storageNote}</p>
+            <p className="font-mono text-[11px] text-ink-2">
+              ID: {activeVersion?.version_id ?? '—'}
+            </p>
+            <pre className="overflow-auto rounded-xl bg-card p-3 font-mono text-[11px] leading-relaxed text-ink-2">
+              <code>{activeVersion ? JSON.stringify(activeVersion.rules, null, 2) : '{}'}</code>
+            </pre>
+          </div>
+        )}
       </div>
     </section>
   );

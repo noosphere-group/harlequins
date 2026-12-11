@@ -8,7 +8,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { Translations } from '../lib/i18n';
-import type { LogEntry, ThreatCategory } from '../types/siem';
+import { alertTitle, CATEGORY_TONE, formatClock } from '../lib/ui';
+import type { LogEntry } from '../types/siem';
 
 interface AlertsPanelProps {
   t: Translations;
@@ -17,65 +18,6 @@ interface AlertsPanelProps {
   onSelectLog: (log: LogEntry) => void;
   activeTraceId: string | null;
   onSelectTrace: (traceId: string) => void;
-}
-
-function categoryBadgeStyle(category: ThreatCategory): {
-  pill: string;
-  diamond: string;
-} {
-  switch (category) {
-    case 'sqli':
-      return {
-        pill: 'bg-rose-500/10 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
-        diamond: 'bg-rose-500',
-      };
-    case 'brute_force':
-      return {
-        pill: 'bg-amber-500/12 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300',
-        diamond: 'bg-amber-500',
-      };
-    case 'error_spike':
-      return {
-        pill: 'bg-indigo-500/10 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300',
-        diamond: 'bg-indigo-500',
-      };
-    case 'novel_anomaly':
-      return {
-        pill: 'bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
-        diamond: 'bg-emerald-500',
-      };
-    default:
-      return {
-        pill: 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-        diamond: 'bg-zinc-500',
-      };
-  }
-}
-
-function getHumanAlertTitle(t: Translations, alert: LogEntry): string {
-  switch (alert.threat_category) {
-    case 'sqli':
-      return t.alerts.humanTitleSqli;
-    case 'brute_force':
-      return t.alerts.humanTitleBruteForce;
-    case 'error_spike':
-      return t.alerts.humanTitleErrorSpike;
-    case 'novel_anomaly':
-      return t.alerts.humanTitleNovel;
-    default:
-      return alert.is_novel_threat ? t.alerts.humanTitleNovel : t.alerts.humanTitleKnown;
-  }
-}
-
-function formatShortTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '--:--:--';
-  return date.toLocaleTimeString([], {
-    hour12: false,
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
 }
 
 export function AlertsPanel({
@@ -94,44 +36,47 @@ export function AlertsPanel({
   };
 
   return (
-    <aside className="flex flex-col rounded-2xl border border-zinc-200/75 bg-white/95 shadow-xs transition-colors dark:border-zinc-800/70 dark:bg-zinc-950/90">
-      <div className="flex items-start justify-between gap-2 border-b border-zinc-100 px-5 py-4 dark:border-zinc-800/70">
+    <aside className="flex flex-col rounded-3xl border border-line bg-card shadow-xs">
+      <div className="flex items-start justify-between gap-2 border-b border-line px-5 py-4 sm:px-6">
         <div>
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rotate-45 bg-rose-500" aria-hidden="true" />
-            <h2 className="text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50">
+            <h2 className="text-base font-bold tracking-tight text-ink sm:text-lg">
               {t.alerts.title}
             </h2>
           </div>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            {t.alerts.subtitle}
-          </p>
+          <p className="mt-0.5 text-xs text-ink-2 sm:text-sm">{t.alerts.subtitle}</p>
         </div>
-        <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-semibold text-zinc-700 dark:bg-zinc-900 dark:text-zinc-300">
-          {t.alerts.totalCount(alerts.length)}
+        <span className="rounded-full border border-line bg-paper px-2.5 py-0.5 text-xs font-bold tabular-nums text-ink-2">
+          {alerts.length}
         </span>
       </div>
 
-      <div className="max-h-[580px] flex-1 space-y-3 overflow-y-auto p-4">
+      <div className="max-h-[580px] flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
         {alerts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-zinc-200/80 px-5 py-14 text-center dark:border-zinc-800">
-            <ShieldCheck className="h-8 w-8 text-emerald-500/80" />
-            <p className="mt-3 text-sm font-medium text-zinc-800 dark:text-zinc-200">
-              {t.alerts.emptyTitle}
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-              {t.alerts.emptySubtitle}
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-paper/50 px-5 py-14 text-center">
+            <ShieldCheck className="h-9 w-9 text-emerald-500" />
+            <p className="mt-3 text-sm font-bold text-ink">{t.alerts.emptyTitle}</p>
+            <p className="mt-1 max-w-xs text-xs leading-relaxed text-ink-2">
+              {t.alerts.emptyText}
             </p>
           </div>
         ) : (
-          alerts.slice(0, 25).map((alert) => {
-            const catStyle = categoryBadgeStyle(alert.threat_category);
+          alerts.slice(0, 20).map((alert) => {
+            const tone = CATEGORY_TONE[alert.threat_category];
             const isSelected = selectedLogId === alert.id;
             const isTechOpen = Boolean(expandedTech[alert.id]);
             const simPct =
               alert.max_similarity !== null
                 ? `${Math.round(alert.max_similarity * 100)}%`
                 : '—';
+
+            const subLine =
+              alert.threat_category === 'error_spike'
+                ? t.alerts.watchedLine
+                : alert.is_novel_threat
+                  ? t.alerts.blockedNewLine
+                  : t.alerts.blockedLine;
 
             return (
               <div
@@ -145,54 +90,49 @@ export function AlertsPanel({
                     onSelectLog(alert);
                   }
                 }}
-                className={`animate-row-enter w-full cursor-pointer rounded-xl border p-4 text-left transition ${
+                className={`animate-row-enter w-full cursor-pointer rounded-2xl border p-4 text-left transition ${
                   isSelected
-                    ? 'border-rose-500/45 bg-rose-50/50 ring-1 ring-rose-500/20 dark:border-rose-500/40 dark:bg-rose-950/20'
-                    : 'border-zinc-200/70 bg-zinc-50/50 hover:border-zinc-300 hover:bg-white dark:border-zinc-800/70 dark:bg-zinc-900/40 dark:hover:border-zinc-700 dark:hover:bg-zinc-900/70'
+                    ? 'border-rose-500/50 bg-rose-500/[0.06]'
+                    : 'border-line bg-paper/65 hover:border-ink-3/50 hover:bg-paper'
                 }`}
               >
-                {/* Top Status & Timestamp */}
+                {/* Badge + Clock */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${catStyle.pill}`}
-                    >
-                      <span className={`h-1.5 w-1.5 rotate-45 ${catStyle.diamond}`} />
-                      {t.categories[alert.threat_category]}
-                    </span>
-
                     {alert.is_novel_threat ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/12 px-2 py-0.5 text-[10px] font-bold tracking-wide text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">
-                        <Sparkles className="h-2.5 w-2.5 text-rose-500" />
-                        {t.alerts.novelBadge}
+                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/14 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                        <Sparkles className="h-3 w-3 text-rose-500" />
+                        {t.alerts.newBadge}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300">
-                        <Fingerprint className="h-2.5 w-2.5 text-indigo-500" />
+                      <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/12 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                        <Fingerprint className="h-3 w-3 text-indigo-500" />
                         {t.alerts.knownBadge}
                       </span>
                     )}
+                    <span
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${tone.soft} ${tone.text}`}
+                    >
+                      <span className={`h-1.5 w-1.5 rotate-45 ${tone.dot}`} />
+                      {t.categories[alert.threat_category]}
+                    </span>
                   </div>
 
-                  <span className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500">
-                    {formatShortTime(alert.created_at)}
+                  <span className="font-mono text-[11px] text-ink-3">
+                    {formatClock(alert.created_at)}
                   </span>
                 </div>
 
-                {/* Plain-language Human Title */}
-                <h3 className="mt-2.5 text-sm font-semibold leading-snug text-zinc-950 dark:text-zinc-50">
-                  {getHumanAlertTitle(t, alert)}
+                {/* Plain-language title */}
+                <h3 className="mt-2.5 text-sm font-bold leading-snug text-ink">
+                  {alertTitle(t, alert)}
                 </h3>
 
-                {/* Plain-language AI Protection Line */}
-                <p className="mt-1 text-xs leading-relaxed text-zinc-600 dark:text-zinc-400">
-                  {alert.is_novel_threat
-                    ? t.alerts.aiBlockedNovelLine
-                    : t.alerts.aiBlockedLine}
-                </p>
+                {/* Plain-language AI reassurance */}
+                <p className="mt-1 text-xs leading-relaxed text-ink-2">{subLine}</p>
 
-                {/* Discreet Technical Details Accordion */}
-                <div className="mt-3 border-t border-zinc-200/60 pt-2.5 dark:border-zinc-800/70">
+                {/* Collapsible technical details for judges */}
+                <div className="mt-3 border-t border-line/80 pt-2.5">
                   <button
                     type="button"
                     onClick={(e) => {
@@ -200,29 +140,27 @@ export function AlertsPanel({
                       toggleTech(alert.id);
                     }}
                     aria-expanded={isTechOpen}
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-ink-3 transition hover:text-ink"
                   >
                     {isTechOpen ? (
                       <ChevronUp className="h-3.5 w-3.5" />
                     ) : (
                       <ChevronDown className="h-3.5 w-3.5" />
                     )}
-                    <span>
-                      {isTechOpen ? t.alerts.hideTechDetails : t.alerts.showTechDetails}
-                    </span>
+                    <span>{isTechOpen ? t.alerts.hideTech : t.alerts.showTech}</span>
                   </button>
 
                   {isTechOpen && (
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className="mt-2.5 space-y-2 rounded-lg bg-zinc-100/75 p-2.5 font-mono text-[11px] dark:bg-zinc-950/75"
+                      className="mt-2.5 space-y-2 rounded-xl border border-line bg-card p-3 font-mono text-[11px]"
                     >
-                      <p className="leading-relaxed text-zinc-700 dark:text-zinc-300">
+                      <p className="leading-relaxed text-ink-2">
                         {alert.anomaly_reason || alert.message}
                       </p>
 
-                      <div className="text-[10px] text-zinc-500 dark:text-zinc-400">
-                        <span className="font-semibold text-zinc-700 dark:text-zinc-300">
+                      <div className="text-[10px] text-ink-3">
+                        <span className="font-semibold text-ink">
                           {alert.method} {alert.path}
                         </span>{' '}
                         · {alert.ip_address}
@@ -230,37 +168,36 @@ export function AlertsPanel({
 
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">
                         {alert.z_score !== null && (
-                          <span className="rounded bg-amber-500/12 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                            {t.alerts.zScoreLabel}: {alert.z_score.toFixed(2)}σ
+                          <span className="rounded-md bg-amber-500/14 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                            {t.alerts.zscore}: {alert.z_score.toFixed(2)}σ
                           </span>
                         )}
 
-                        <span className="rounded bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
-                          {t.alerts.similarityLabel}: {simPct}
+                        <span className="rounded-md bg-emerald-500/12 px-2 py-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                          {t.alerts.similarity}: {simPct}
                         </span>
 
-                        <span className="rounded bg-white px-1.5 py-0.5 text-[10px] text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
+                        <span className="rounded-md bg-paper px-2 py-0.5 text-[10px] text-ink-2">
                           {alert.similar_incident_count > 0
-                            ? t.alerts.similarCountLabel(alert.similar_incident_count)
-                            : t.alerts.firstSeenLabel}
+                            ? t.alerts.similarCount(alert.similar_incident_count)
+                            : t.alerts.firstSeen}
                         </span>
 
                         {alert.trace_id && (
                           <button
                             type="button"
-                            title={t.alerts.filterTraceTooltip}
                             onClick={(e) => {
                               e.stopPropagation();
                               onSelectTrace(alert.trace_id!);
                             }}
-                            className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium transition ${
+                            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold transition ${
                               activeTraceId === alert.trace_id
                                 ? 'bg-indigo-600 text-white'
                                 : 'bg-indigo-500/12 text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-300'
                             }`}
                           >
-                            <GitBranch className="h-2.5 w-2.5" />
-                            <span>{alert.trace_id}</span>
+                            <GitBranch className="h-3 w-3" />
+                            <span>{t.alerts.journey}: {alert.trace_id}</span>
                           </button>
                         )}
                       </div>

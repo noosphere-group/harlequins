@@ -2,6 +2,43 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ------------------------------------------------------------------
+   Harlequins design tokens
+   Light = warm paper (no harsh pure white) · Dark = deep ink
+   ------------------------------------------------------------------ */
+:root {
+  --paper: #f1ebe0;
+  --card: #f9f5ec;
+  --card-2: #ece4d5;
+  --line: #ddd2bf;
+  --ink: #231d18;
+  --ink-2: #5a5047;
+  --ink-3: #8b8074;
+  --pattern-opacity: 0.09;
+}
+
+html.dark {
+  --paper: #0e0d13;
+  --card: #17151e;
+  --card-2: #201d29;
+  --line: #2c2938;
+  --ink: #f4f1ea;
+  --ink-2: #b7b0c2;
+  --ink-3: #7f788d;
+  --pattern-opacity: 0.07;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-card: var(--card);
+  --color-card-2: var(--card-2);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
 @layer base {
   html {
     color-scheme: light;
@@ -12,42 +49,68 @@
   }
 
   body {
-    font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
-    transition: background-color 180ms ease, color 180ms ease;
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    transition: background-color 200ms ease, color 200ms ease;
   }
 
   code, pre, .font-mono {
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    background: rgba(16, 185, 129, 0.25);
   }
 }
 
-/* Override index.html default body utility classes cleanly across Blanco / Negro themes */
-html:not(.dark) body {
-  background-color: #fafafa;
-  color: #09090b;
-}
+/* ------------------------------------------------------------------
+   Harlequin diamond (rombos) patterns
+   Classic harlequin checker: colored rhombuses alternating with paper.
+   ------------------------------------------------------------------ */
 
-html.dark body {
-  background-color: #09090b;
-  color: #f4f4f5;
-}
-
-/* Editorial Harlequins (Rombos de colores) ultra-subtle tessellation background */
+/* Page background: soft but clearly visible harlequin tessellation */
 .harlequin-bg {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke-width='0.75'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z' stroke='%2371717a' stroke-opacity='0.09'/%3E%3Cpath d='M16 16L32 0L48 16L32 32Z' fill='%2310b981' fill-opacity='0.025'/%3E%3Cpath d='M48 16L64 32L48 48L32 32Z' fill='%236366f1' fill-opacity='0.025'/%3E%3Cpath d='M32 32L48 48L32 64L16 48Z' fill='%23f43f5e' fill-opacity='0.022'/%3E%3Cpath d='M16 16L32 32L16 48L0 32Z' fill='%23f59e0b' fill-opacity='0.022'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 64px 64px;
+  position: relative;
+  isolation: isolate;
 }
 
-html.dark .harlequin-bg {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke-width='0.75'%3E%3Cpath d='M32 0L64 32L32 64L0 32Z' stroke='%23a1a1aa' stroke-opacity='0.06'/%3E%3Cpath d='M16 16L32 0L48 16L32 32Z' fill='%2310b981' fill-opacity='0.032'/%3E%3Cpath d='M48 16L64 32L48 48L32 32Z' fill='%236366f1' fill-opacity='0.032'/%3E%3Cpath d='M32 32L48 48L32 64L16 48Z' fill='%23f43f5e' fill-opacity='0.028'/%3E%3Cpath d='M16 16L32 32L16 48L0 32Z' fill='%23f59e0b' fill-opacity='0.028'/%3E%3C/g%3E%3C/svg%3E");
+.harlequin-bg::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--pattern-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='120' viewBox='0 0 80 120'%3E%3Cpath d='M20 0L40 30L20 60L0 30Z' fill='%2310b981'/%3E%3Cpath d='M60 0L80 30L60 60L40 30Z' fill='%23f43f5e'/%3E%3Cpath d='M20 60L40 90L20 120L0 90Z' fill='%23f59e0b'/%3E%3Cpath d='M60 60L80 90L60 120L40 90Z' fill='%236366f1'/%3E%3C/svg%3E");
+  background-size: 80px 120px;
+  mask-image: linear-gradient(to bottom, black 0%, rgba(0, 0, 0, 0.55) 45%, rgba(0, 0, 0, 0.25) 100%);
 }
 
-/* Tactile scrollbar matching zinc dark & light surfaces */
+/* Hero overlay: richer harlequin pattern fading into the card */
+.harlequin-hero {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='84' viewBox='0 0 56 84'%3E%3Cpath d='M14 0L28 21L14 42L0 21Z' fill='%2310b981'/%3E%3Cpath d='M42 0L56 21L42 42L28 21Z' fill='%23f43f5e'/%3E%3Cpath d='M14 42L28 63L14 84L0 63Z' fill='%23f59e0b'/%3E%3Cpath d='M42 42L56 63L42 84L28 63Z' fill='%236366f1'/%3E%3C/svg%3E");
+  background-size: 56px 84px;
+  opacity: 0.16;
+  mask-image: linear-gradient(to left, black 0%, rgba(0, 0, 0, 0.5) 40%, transparent 85%);
+}
+
+html.dark .harlequin-hero {
+  opacity: 0.14;
+}
+
+/* Thin full-color diamond ribbon under the header */
+.harlequin-strip {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='8' viewBox='0 0 48 8'%3E%3Cpath d='M6 0L12 4L6 8L0 4Z' fill='%2310b981'/%3E%3Cpath d='M18 0L24 4L18 8L12 4Z' fill='%23f59e0b'/%3E%3Cpath d='M30 0L36 4L30 8L24 4Z' fill='%23f43f5e'/%3E%3Cpath d='M42 0L48 4L42 8L36 4Z' fill='%236366f1'/%3E%3C/svg%3E");
+  background-size: 48px 8px;
+  background-repeat: repeat-x;
+}
+
+/* Soft scrollbar */
 ::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -55,12 +118,12 @@ html.dark .harlequin-bg {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(113, 113, 122, 0.28);
+  background: color-mix(in srgb, var(--ink-3) 35%, transparent);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(113, 113, 122, 0.48);
+  background: color-mix(in srgb, var(--ink-3) 60%, transparent);
 }
 
 @keyframes rowEnter {
@@ -75,5 +138,13 @@ html.dark .harlequin-bg {
 }
 
 .animate-row-enter {
-  animation: rowEnter 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: rowEnter 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-row-enter,
+  .animate-ping,
+  .animate-pulse {
+    animation: none !important;
+  }
 }

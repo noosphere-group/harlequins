@@ -1,57 +1,39 @@
-import type { ThreatCategory } from '../types/siem';
-
 export type Language = 'es' | 'en';
 export type ThemeMode = 'dark' | 'light';
 
+type ScenarioKey = 'normal' | 'brute_force' | 'sqli' | 'error_spike';
+
+interface ScenarioCopy {
+  title: string;
+  text: string;
+  tag: string;
+}
+
 export interface Translations {
+  locale: string;
   brand: {
     name: string;
-    productPill: string;
     tagline: string;
-    liveMode: string;
-    demoMode: string;
+    live: string;
+    demo: string;
     connecting: string;
-    realtimeConnected: string;
-    demoInteractiveHint: string;
+    offline: string;
+    liveHint: string;
+    demoHint: string;
   };
   controls: {
-    testShieldLabel: string;
-    themeToggleLight: string;
-    themeToggleDark: string;
-    themeLabelDark: string;
-    themeLabelLight: string;
-    languageLabel: string;
-    sendNormal: string;
-    simulateBruteForce: string;
-    simulateSqlInjection: string;
-    simulateErrorSpike: string;
-    curlButton: string;
-    rulesButton: string;
-    sending: string;
-    resetDemo: string;
+    rules: string;
+    developers: string;
+    themeLight: string;
+    themeDark: string;
+    themeToLight: string;
+    themeToDark: string;
+    language: string;
+    reset: string;
   };
-  statusBanner: {
-    protectedBadge: string;
-    warningBadge: string;
-    dangerBadge: string;
-    tamperedBadge: string;
-    protectedTitle: string;
-    protectedSubtitle: string;
-    alertTitle: string;
-    tamperedTitle: string;
-    tamperedSubtitle: string;
-    restoreRulesAction: string;
-    reasonBruteForce: string;
-    reasonSqli: string;
-    reasonErrorSpike: string;
-    reasonNovel: string;
-    reasonSuspicious: string;
-    blockedSummaryLabel: string;
-  };
-  curlDrawer: {
+  dev: {
     title: string;
     subtitle: string;
-    endpointLabel: string;
     presetNormal: string;
     presetSqli: string;
     presetBruteForce: string;
@@ -59,135 +41,158 @@ export interface Translations {
     copy: string;
     copied: string;
     close: string;
-    demoNote: string;
     liveNote: string;
+    demoNote: string;
   };
-  metrics: {
-    eventsPerMin: string;
-    eventsSub: (total: number, avgLatency: number) => string;
-    anomalyRate: string;
-    anomalySub: (anomalies: number, total: number) => string;
-    activeAlerts: string;
-    alertsSub: (criticalCount: number, maxZ: string) => string;
-    novelClusters: string;
-    novelSub: (novelCount: number, totalClusters: number) => string;
-    chartTitle: string;
-    chartSubtitle: string;
-    legendErrorRate: string;
-    legendRollingAvg: string;
-    legendStddevBand: string;
-    legendSpike: string;
-    tooltipBucket: string;
-    tooltipEvents: string;
-    tooltipErrors: string;
-    tooltipErrorRate: string;
-    tooltipAvg: string;
-    tooltipStddev: string;
-    tooltipZScore: string;
-    spikeFlag: string;
-    baselineFlag: string;
-    noData: string;
+  hero: {
+    protectedBadge: string;
+    cautionBadge: string;
+    attackBadge: string;
+    tamperedBadge: string;
+    protectedTitle: string;
+    protectedText: string;
+    protectedAdvice: string;
+    alertTitle: string;
+    alertAdvice: string;
+    watchAdvice: string;
+    tamperedTitle: string;
+    tamperedText: string;
+    restoreRules: string;
+    reasons: {
+      sqli: string;
+      bruteForce: string;
+      errorSpike: string;
+      novel: string;
+      suspicious: string;
+    };
+    statReviewed: string;
+    statBlocked: string;
+    statLearned: string;
+  };
+  tryIt: {
+    title: string;
+    subtitle: string;
+    sending: string;
+    result: (count: number, anomalies: number) => string;
+    scenarios: Record<ScenarioKey, ScenarioCopy>;
+  };
+  howItWorks: {
+    title: string;
+    steps: Array<{ title: string; text: string; tag: string }>;
+    poweredBy: string;
+  };
+  activity: {
+    title: string;
+    subtitle: string;
+    simpleView: string;
+    techView: string;
+    filters: {
+      all: (n: number) => string;
+      threats: (n: number) => string;
+    };
+    empty: string;
+    outcomes: {
+      allowed: string;
+      rejected: string;
+      blocked: string;
+      watched: string;
+    };
+    normalVisit: (path: string) => string;
+    rejectedVisit: (path: string) => string;
+    serverError: (path: string) => string;
+    from: (ip: string) => string;
+    journeyBanner: (n: number) => string;
+    clearJourney: string;
+    journeyButton: string;
+    tech: {
+      time: string;
+      status: string;
+      path: string;
+      ip: string;
+      detection: string;
+      trace: string;
+      reason: string;
+      noReason: string;
+      score: string;
+      zscore: string;
+      similarity: string;
+      similar: string;
+      cluster: string;
+      service: string;
+      payload: string;
+      noPayload: string;
+    };
   };
   alerts: {
     title: string;
     subtitle: string;
-    novelBadge: string;
+    newBadge: string;
     knownBadge: string;
-    humanTitleSqli: string;
-    humanTitleBruteForce: string;
-    humanTitleErrorSpike: string;
-    humanTitleNovel: string;
-    humanTitleKnown: string;
-    aiBlockedLine: string;
-    aiBlockedNovelLine: string;
-    showTechDetails: string;
-    hideTechDetails: string;
-    zScoreLabel: string;
-    similarityLabel: string;
-    similarCountLabel: (count: number) => string;
-    firstSeenLabel: string;
-    clusterLabel: string;
-    emptyTitle: string;
-    emptySubtitle: string;
-    inspectAction: string;
-    totalCount: (count: number) => string;
-    traceLabel: string;
-    filterTraceTooltip: string;
-  };
-  categories: Record<ThreatCategory, string>;
-  logTable: {
-    title: string;
-    subtitle: (shown: number, total: number) => string;
-    searchPlaceholder: string;
-    filters: {
-      all: string;
-      anomalies: string;
+    titles: {
       sqli: string;
-      brute_force: string;
-      errors5xx: string;
+      bruteForce: string;
+      errorSpike: string;
+      novel: string;
+      known: string;
     };
-    columns: {
-      time: string;
-      status: string;
-      endpoint: string;
-      ip: string;
-      latency: string;
-      detection: string;
-      trace: string;
-      message: string;
-    };
-    traceFilterBanner: (traceId: string, count: number) => string;
-    clearTraceFilter: string;
-    emptyFiltered: string;
-    clearFilters: string;
-    inspector: {
-      title: string;
-      subtitle: string;
-      sqlReason: string;
-      noAnomalyReason: string;
-      anomalyScore: string;
-      zScore: string;
-      pgvectorMemory: string;
-      clusterLabel: string;
-      maxSimilarity: string;
-      similarIncidents: string;
-      threatStatus: string;
-      novelThreat: string;
-      knownPattern: string;
-      baselineTraffic: string;
-      source: string;
-      traceId: string;
-      filterByTrace: string;
-      payloadTitle: string;
-      noPayload: string;
-      close: string;
-    };
+    blockedLine: string;
+    blockedNewLine: string;
+    watchedLine: string;
+    showTech: string;
+    hideTech: string;
+    zscore: string;
+    similarity: string;
+    similarCount: (n: number) => string;
+    firstSeen: string;
+    journey: string;
+    emptyTitle: string;
+    emptyText: string;
   };
-  rulesPanel: {
+  categories: Record<
+    'normal' | 'sqli' | 'brute_force' | 'error_spike' | 'novel_anomaly' | 'suspicious',
+    string
+  >;
+  chart: {
     title: string;
     subtitle: string;
-    activeFileLabel: string;
-    healthyBadge: string;
-    tamperedBadge: string;
-    tamperedBanner: string;
-    healthyBanner: string;
-    simulateTampering: string;
-    simulating: string;
-    rollbackButton: string;
-    rollingBack: string;
-    activeVersionTag: string;
-    historyTitle: string;
-    versionIdCol: string;
-    timestampCol: string;
-    statusCol: string;
-    actionCol: string;
-    configPreviewTitle: string;
-    noteCol: string;
-    close: string;
+    legendRisk: string;
+    legendPeak: string;
+    low: string;
+    medium: string;
+    high: string;
+    tooltipVisits: string;
+    tooltipSuspicious: string;
+    peak: string;
+    normal: string;
+    noData: string;
   };
-  statusBar: {
-    pipelineLabel: string;
-    lastBatch: (count: number, anomalies: number) => string;
+  rules: {
+    title: string;
+    subtitle: string;
+    healthyBanner: string;
+    tamperedBanner: string;
+    protections: {
+      sqli: string;
+      bruteForce: string;
+      spikes: string;
+    };
+    on: string;
+    off: string;
+    sabotage: string;
+    sabotaging: string;
+    historyTitle: string;
+    safeVersion: string;
+    sabotagedVersion: string;
+    inUse: string;
+    restore: string;
+    restoring: string;
+    techDetails: string;
+    hideTechDetails: string;
+    close: string;
+    storageNote: string;
+  };
+  footer: {
+    poweredBy: string;
     ingestError: string;
     dismiss: string;
   };
@@ -195,395 +200,469 @@ export interface Translations {
 
 export const translations: Record<Language, Translations> = {
   es: {
+    locale: 'es',
     brand: {
       name: 'Harlequins',
-      productPill: 'pgSIEM',
-      tagline: 'Detección de anomalías en tiempo real con PostgreSQL + pgvector',
-      liveMode: 'LIVE SUPABASE',
-      demoMode: 'MODO DEMO',
-      connecting: 'CONECTANDO',
-      realtimeConnected: 'Realtime Postgres activo',
-      demoInteractiveHint: 'Motor SQL + pgvector local activo (sin .env)',
+      tagline: 'Tu guardia de seguridad digital, en tiempo real',
+      live: 'En vivo',
+      demo: 'Modo demo',
+      connecting: 'Conectando…',
+      offline: 'Sin conexión',
+      liveHint: 'Conectado a Supabase en tiempo real',
+      demoHint: 'Simulación local, sin conexión a Supabase',
     },
     controls: {
-      testShieldLabel: 'Prueba el escudo en vivo:',
-      themeToggleLight: 'Cambiar a tema Blanco (Light)',
-      themeToggleDark: 'Cambiar a tema Negro (Dark)',
-      themeLabelDark: 'Negro',
-      themeLabelLight: 'Blanco',
-      languageLabel: 'Idioma',
-      sendNormal: 'Enviar tráfico normal',
-      simulateBruteForce: 'Simular Brute Force',
-      simulateSqlInjection: 'Simular SQL Injection',
-      simulateErrorSpike: 'Simular 500 Spike',
-      curlButton: 'cURL',
-      rulesButton: 'Reglas v1',
-      sending: 'Enviando...',
-      resetDemo: 'Reiniciar',
+      rules: 'Reglas',
+      developers: 'Desarrolladores',
+      themeLight: 'Blanco',
+      themeDark: 'Negro',
+      themeToLight: 'Cambiar a tema blanco',
+      themeToDark: 'Cambiar a tema negro',
+      language: 'Idioma',
+      reset: 'Reiniciar',
     },
-    statusBanner: {
-      protectedBadge: 'ESCUDO ACTIVO',
-      warningBadge: 'PRECAUCIÓN',
-      dangerBadge: 'ATAQUE BLOQUEADO',
-      tamperedBadge: 'INTEGRIDAD EN RIESGO',
-      protectedTitle: 'Sistema Protegido — Tráfico normal',
-      protectedSubtitle: 'Harlequins monitorea todas las peticiones en tiempo real sin amenazas activas.',
-      alertTitle: '¡Alerta! Ataque detectado y bloqueado',
-      tamperedTitle: '¡Alerta! Reglas de protección alteradas',
-      tamperedSubtitle: 'Alguien desactivó las alertas en rules.json. Restaura una versión sana en un clic.',
-      restoreRulesAction: 'Restaurar reglas',
-      reasonBruteForce: 'Alguien está intentando adivinar contraseñas repetidamente.',
-      reasonSqli: 'Intento de robo de datos bloqueado (inyección SQL).',
-      reasonErrorSpike: 'Se detectó un pico inusual de errores en el servidor.',
-      reasonNovel: 'Se detectó un comportamiento nunca antes visto y fue aislado por la IA.',
-      reasonSuspicious: 'Intento de acceso sospechoso detectado y bloqueado automáticamente.',
-      blockedSummaryLabel: 'Amenazas bloqueadas',
-    },
-    curlDrawer: {
-      title: 'Ingesta directa vía API / cURL',
-      subtitle: 'Envía eventos JSON al Edge Function para evaluar reglas SQL, Z-Score en ventana móvil y similitud vectorial pgvector.',
-      endpointLabel: 'Endpoint de Ingesta',
-      presetNormal: 'Tráfico Normal',
-      presetSqli: 'SQL Injection',
-      presetBruteForce: 'Brute Force',
-      presetSpike: '500 Spike',
-      copy: 'Copiar cURL',
+    dev: {
+      title: 'Envía tus propios eventos',
+      subtitle: 'Copia este comando y pégalo en una terminal. El evento aparecerá en esta pantalla al instante.',
+      presetNormal: 'Visita normal',
+      presetSqli: 'Robo de datos',
+      presetBruteForce: 'Adivinar contraseñas',
+      presetSpike: 'Servidor saturado',
+      copy: 'Copiar comando',
       copied: '¡Copiado!',
       close: 'Cerrar',
-      demoNote: 'Sin .env configurado: ejecuta este comando tras configurar VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY.',
-      liveNote: 'Conectado a tu proyecto Supabase: el evento aparecerá en el stream en milisegundos vía Realtime.',
+      liveNote: 'Conectado a tu proyecto de Supabase.',
+      demoNote: 'Configura VITE_SUPABASE_URL y VITE_SUPABASE_ANON_KEY para usarlo en vivo.',
     },
-    metrics: {
-      eventsPerMin: 'Actividad / min',
-      eventsSub: (total, avgLatency) => `${total} peticiones recientes · ${avgLatency} ms respuesta`,
-      anomalyRate: 'Nivel de amenazas',
-      anomalySub: (anomalies, total) => `${anomalies} bloqueadas de ${total} peticiones`,
-      activeAlerts: 'Ataques bloqueados',
-      alertsSub: (criticalCount) => `${criticalCount} de riesgo alto detectados en vivo`,
-      novelClusters: 'Patrones nuevos (IA)',
-      novelSub: (novelCount, totalClusters) => `${novelCount} nunca vistos · ${totalClusters} grupos en memoria`,
-      chartTitle: 'Nivel de riesgo en tiempo real',
-      chartSubtitle: 'Seguimiento continuo del tráfico · Los picos rojos marcan ataques bloqueados al instante',
-      legendErrorRate: 'Nivel de riesgo',
-      legendRollingAvg: 'Promedio normal',
-      legendStddevBand: 'Rango normal',
-      legendSpike: 'Pico de ataque',
-      tooltipBucket: 'Hora',
-      tooltipEvents: 'Peticiones',
-      tooltipErrors: 'Sospechosas',
-      tooltipErrorRate: 'Nivel de riesgo',
-      tooltipAvg: 'Promedio normal',
-      tooltipStddev: 'Variación normal',
-      tooltipZScore: 'Intensidad',
-      spikeFlag: 'Pico de ataque',
-      baselineFlag: 'Nivel normal',
-      noData: 'Esperando actividad en vivo...',
+    hero: {
+      protectedBadge: 'Todo en orden',
+      cautionBadge: 'Atención',
+      attackBadge: 'Ataque detenido',
+      tamperedBadge: 'Protección apagada',
+      protectedTitle: 'Sistema protegido — Tráfico normal',
+      protectedText: 'Harlequins revisa cada visita a tu aplicación y no ve nada fuera de lo normal.',
+      protectedAdvice: 'No necesitas hacer nada.',
+      alertTitle: '¡Alerta! Ataque detectado y bloqueado',
+      alertAdvice: 'No necesitas hacer nada: ya lo detuvimos por ti.',
+      watchAdvice: 'Lo estamos vigilando de cerca por ti.',
+      tamperedTitle: 'Alguien apagó tus protecciones',
+      tamperedText: 'Las reglas que deciden qué bloquear fueron modificadas. Vuelve a la última versión segura.',
+      restoreRules: 'Restaurar en un clic',
+      reasons: {
+        sqli: 'Alguien intentó robar información de tu base de datos. Intento de robo de datos bloqueado.',
+        bruteForce: 'Alguien está intentando adivinar contraseñas para entrar a una cuenta.',
+        errorSpike: 'Tu servidor empezó a fallar de golpe, algo poco común.',
+        novel: 'Apareció un comportamiento que nunca habíamos visto y la IA lo aisló.',
+        suspicious: 'Detectamos un acceso sospechoso y lo bloqueamos.',
+      },
+      statReviewed: 'Visitas revisadas',
+      statBlocked: 'Ataques detenidos',
+      statLearned: 'Ataques nuevos aprendidos',
+    },
+    tryIt: {
+      title: 'Prueba el escudo en vivo',
+      subtitle: 'Elige una situación y mira cómo Harlequins reacciona en segundos.',
+      sending: 'Enviando…',
+      result: (count, anomalies) =>
+        anomalies > 0
+          ? `Enviamos ${count} visitas · ${anomalies} detenidas`
+          : `Enviamos ${count} visitas · todo normal`,
+      scenarios: {
+        normal: {
+          title: 'Visitas normales',
+          text: 'Personas usando tu aplicación como cualquier día.',
+          tag: 'Tráfico normal',
+        },
+        brute_force: {
+          title: 'Adivinar contraseñas',
+          text: 'Alguien prueba muchas contraseñas seguidas para entrar a una cuenta.',
+          tag: 'Brute Force',
+        },
+        sqli: {
+          title: 'Robo de datos',
+          text: 'Alguien intenta engañar a tu base de datos para sacar información.',
+          tag: 'SQL Injection',
+        },
+        error_spike: {
+          title: 'Servidor saturado',
+          text: 'Una ola repentina de errores, como si algo se hubiera roto.',
+          tag: '500 Spike',
+        },
+      },
+    },
+    howItWorks: {
+      title: '¿Cómo funciona?',
+      steps: [
+        {
+          title: 'Recibe cada visita',
+          text: 'Cada petición a tu aplicación llega a Harlequins al instante.',
+          tag: 'Supabase Edge Function',
+        },
+        {
+          title: 'Detecta lo raro',
+          text: 'La base de datos compara con lo normal y la IA recuerda ataques pasados.',
+          tag: 'PostgreSQL + pgvector',
+        },
+        {
+          title: 'Bloquea y te avisa',
+          text: 'Si algo es peligroso lo marca y lo ves aquí en milisegundos.',
+          tag: 'Supabase Realtime',
+        },
+      ],
+      poweredBy: 'Construido 100% sobre Supabase: base de datos, funciones, tiempo real y almacenamiento.',
+    },
+    activity: {
+      title: 'Actividad en vivo',
+      subtitle: 'Cada visita a tu aplicación, explicada en palabras simples.',
+      simpleView: 'Sencilla',
+      techView: 'Técnica',
+      filters: {
+        all: (n) => `Todo · ${n}`,
+        threats: (n) => `Amenazas · ${n}`,
+      },
+      empty: 'Aún no hay actividad. Prueba una de las situaciones de arriba.',
+      outcomes: {
+        allowed: 'Permitido',
+        rejected: 'Rechazado',
+        blocked: 'Bloqueado',
+        watched: 'En vigilancia',
+      },
+      normalVisit: (path) => `Visita normal a ${path}`,
+      rejectedVisit: (path) => `Acceso rechazado a ${path}`,
+      serverError: (path) => `Error del servidor en ${path}`,
+      from: (ip) => `Desde ${ip}`,
+      journeyBanner: (n) => `Estás viendo el recorrido completo de un ataque: ${n} pasos conectados.`,
+      clearJourney: 'Ver toda la actividad',
+      journeyButton: 'Ver el recorrido completo de este ataque',
+      tech: {
+        time: 'Hora',
+        status: 'HTTP',
+        path: 'Ruta',
+        ip: 'IP',
+        detection: 'Detección',
+        trace: 'Recorrido',
+        reason: 'Por qué se marcó',
+        noReason: 'Nada sospechoso: tráfico normal.',
+        score: 'Riesgo',
+        zscore: 'Z-Score',
+        similarity: 'Parecido (IA)',
+        similar: 'Casos similares',
+        cluster: 'Grupo',
+        service: 'Servicio',
+        payload: 'Datos recibidos',
+        noPayload: 'Sin datos adicionales',
+      },
     },
     alerts: {
-      title: 'Alertas de Seguridad',
-      subtitle: 'Resumen claro de amenazas detenidas automáticamente',
-      novelBadge: 'NUEVO',
-      knownBadge: 'CONOCIDO',
-      humanTitleSqli: 'Intento de robo de datos bloqueado',
-      humanTitleBruteForce: 'Intento de adivinar contraseñas bloqueado',
-      humanTitleErrorSpike: 'Pico inusual de errores detectado',
-      humanTitleNovel: 'Intento de acceso sospechoso (Nuevo)',
-      humanTitleKnown: 'Ataque conocido bloqueado',
-      aiBlockedLine: 'Bloqueado automáticamente por la memoria de IA.',
-      aiBlockedNovelLine: 'Bloqueado automáticamente por la memoria de IA — patrón nuevo.',
-      showTechDetails: 'Ver detalles técnicos',
-      hideTechDetails: 'Ocultar detalles técnicos',
-      zScoreLabel: 'Z-Score',
-      similarityLabel: 'Similitud pgvector',
-      similarCountLabel: (count) => `${count} ${count === 1 ? 'incidente similar' : 'incidentes similares'}`,
-      firstSeenLabel: 'Primer avistamiento en memoria vectorial',
-      clusterLabel: 'Cluster',
-      emptyTitle: 'Todo en orden — sin alertas activas',
-      emptySubtitle: 'Usa los botones de "Prueba el escudo en vivo" arriba para simular un ataque.',
-      inspectAction: 'Inspeccionar',
-      totalCount: (count) => `${count} alertas`,
-      traceLabel: 'Trace',
-      filterTraceTooltip: 'Filtrar línea de tiempo correlacionada por trace_id',
+      title: 'Ataques detenidos',
+      subtitle: 'Lo más importante, sin jerga.',
+      newBadge: 'Nuevo',
+      knownBadge: 'Conocido',
+      titles: {
+        sqli: 'Intento de robo de datos bloqueado',
+        bruteForce: 'Intento de adivinar contraseñas bloqueado',
+        errorSpike: 'Pico inusual de errores detectado',
+        novel: 'Intento de acceso sospechoso (Nuevo)',
+        known: 'Ataque conocido bloqueado',
+      },
+      blockedLine: 'Bloqueado automáticamente por la memoria de IA.',
+      blockedNewLine: 'Bloqueado automáticamente. La IA lo guardó como un patrón nuevo.',
+      watchedLine: 'Detectado automáticamente y bajo vigilancia.',
+      showTech: 'Ver detalles técnicos',
+      hideTech: 'Ocultar detalles técnicos',
+      zscore: 'Z-Score',
+      similarity: 'Parecido con ataques previos',
+      similarCount: (n) => `${n} ${n === 1 ? 'caso similar' : 'casos similares'}`,
+      firstSeen: 'Visto por primera vez',
+      journey: 'Ver recorrido',
+      emptyTitle: 'Ningún ataque por ahora',
+      emptyText: 'Cuando alguien intente algo raro, aparecerá aquí explicado en palabras simples.',
     },
     categories: {
       normal: 'Normal',
       sqli: 'SQL Injection',
       brute_force: 'Brute Force',
       error_spike: '500 Spike',
-      novel_anomaly: 'Anomalía Nueva',
+      novel_anomaly: 'Anomalía nueva',
       suspicious: 'Sospechoso',
     },
-    logTable: {
-      title: 'Flujo de Logs en Vivo',
-      subtitle: (shown, total) => `Mostrando ${shown} de ${total} eventos recientes`,
-      searchPlaceholder: 'Buscar por IP, ruta, mensaje, cluster o razón SQL...',
-      filters: {
-        all: 'Todos',
-        anomalies: 'Anomalías',
-        sqli: 'SQLi',
-        brute_force: 'Brute Force',
-        errors5xx: '5xx',
-      },
-      columns: {
-        time: 'Hora',
-        status: 'HTTP',
-        endpoint: 'Método / Ruta',
-        ip: 'IP Origen',
-        latency: 'Latencia',
-        detection: 'Detección / Z',
-        trace: 'Trace ID',
-        message: 'Mensaje',
-      },
-      traceFilterBanner: (traceId, count) => `Trace conectado (${traceId}): ${count} eventos correlacionados`,
-      clearTraceFilter: 'Limpiar trace',
-      emptyFiltered: 'Ningún evento coincide con el filtro o búsqueda actual.',
-      clearFilters: 'Limpiar filtros',
-      inspector: {
-        title: 'Inspector de Evento',
-        subtitle: 'Detalle forense, veredicto SQL y memoria vectorial',
-        sqlReason: 'Motivo de detección SQL',
-        noAnomalyReason: 'Tráfico dentro de parámetros normales (sin reglas disparadas).',
-        anomalyScore: 'Puntuación anomalía',
-        zScore: 'Z-Score en ventana',
-        pgvectorMemory: 'Memoria vectorial pgvector',
-        clusterLabel: 'Etiqueta de cluster',
-        maxSimilarity: 'Similitud coseno máx.',
-        similarIncidents: 'Incidentes similares',
-        threatStatus: 'Estado del patrón',
-        novelThreat: 'PATRÓN NUEVO (sin vecinos cercanos)',
-        knownPattern: 'RECURRENTE (asociado en pgvector)',
-        baselineTraffic: 'Tráfico baseline',
-        source: 'Servicio origen',
-        traceId: 'Connected Trace ID',
-        filterByTrace: 'Ver trace completo',
-        payloadTitle: 'Payload JSON',
-        noPayload: 'Sin payload adjunto',
-        close: 'Cerrar',
-      },
+    chart: {
+      title: 'Nivel de riesgo',
+      subtitle: 'Así se ve el tráfico de los últimos minutos. Los rombos rojos son ataques.',
+      legendRisk: 'Nivel de riesgo',
+      legendPeak: 'Pico de ataque',
+      low: 'Bajo',
+      medium: 'Medio',
+      high: 'Alto',
+      tooltipVisits: 'Visitas',
+      tooltipSuspicious: 'Sospechosas',
+      peak: 'Pico de ataque',
+      normal: 'Normal',
+      noData: 'Esperando actividad…',
     },
-    rulesPanel: {
-      title: 'Versionado de Reglas en Storage (LW16 Day 1)',
-      subtitle: 'Control inmutable de versiones para siem-config/rules.json con rollback inmediato en 1 clic.',
-      activeFileLabel: 'Archivo activo',
-      healthyBadge: 'HEALTHY',
-      tamperedBadge: 'TAMPERED',
-      tamperedBanner: 'ALERTA DE INTEGRIDAD: rules.json fue alterado — detección SQLi y alertas Z-Score deshabilitadas. Ejecuta Rollback a una versión saludable.',
-      healthyBanner: 'Reglas activas verificadas: detección SQLi, Brute Force y Z-Score operando normalmente.',
-      simulateTampering: 'Simular alteración de reglas',
-      simulating: 'Alterando...',
-      rollbackButton: 'Rollback',
-      rollingBack: 'Restaurando...',
-      activeVersionTag: 'ACTIVA',
-      historyTitle: 'Historial de Versiones (Supabase Storage)',
-      versionIdCol: 'Storage Version ID',
-      timestampCol: 'Marca temporal',
-      statusCol: 'Estado',
-      noteCol: 'Resumen de configuración',
-      actionCol: 'Acción',
-      configPreviewTitle: 'Snapshot JSON de rules.json activo',
+    rules: {
+      title: 'Reglas de protección',
+      subtitle:
+        'Son las instrucciones que usa Harlequins para decidir qué bloquear. Cada cambio se guarda como copia de seguridad, así puedes volver atrás en un clic.',
+      healthyBanner: 'Tus reglas están intactas: todas las protecciones están encendidas.',
+      tamperedBanner: 'Alguien apagó parte de tus protecciones. Restaura una versión segura.',
+      protections: {
+        sqli: 'Bloqueo de robo de datos',
+        bruteForce: 'Bloqueo de contraseñas adivinadas',
+        spikes: 'Detección de picos raros',
+      },
+      on: 'Encendido',
+      off: 'Apagado',
+      sabotage: 'Simular sabotaje',
+      sabotaging: 'Saboteando…',
+      historyTitle: 'Copias de seguridad',
+      safeVersion: 'Versión segura',
+      sabotagedVersion: 'Versión saboteada',
+      inUse: 'En uso',
+      restore: 'Restaurar',
+      restoring: 'Restaurando…',
+      techDetails: 'Ver detalles técnicos',
+      hideTechDetails: 'Ocultar detalles técnicos',
       close: 'Cerrar',
+      storageNote: 'Guardado en Supabase Storage con versionado · siem-rules/rules.json',
     },
-    statusBar: {
-      pipelineLabel: 'Pipeline: Edge Ingest → SQL Window Z-Score → pgvector Cosine Memory',
-      lastBatch: (count, anomalies) => `Último lote: +${count} logs (${anomalies} anomalías detectadas)`,
-      ingestError: 'Error al enviar al Edge Function',
-      dismiss: 'Ocultar',
+    footer: {
+      poweredBy: 'Hecho con Supabase · PostgreSQL · pgvector · Edge Functions · Realtime · Storage',
+      ingestError: 'No pudimos enviar los eventos',
+      dismiss: 'Cerrar',
     },
   },
   en: {
+    locale: 'en',
     brand: {
       name: 'Harlequins',
-      productPill: 'pgSIEM',
-      tagline: 'Real-Time Log Anomaly Detection powered by PostgreSQL + pgvector',
-      liveMode: 'LIVE SUPABASE',
-      demoMode: 'DEMO MODE',
-      connecting: 'CONNECTING',
-      realtimeConnected: 'Postgres Realtime active',
-      demoInteractiveHint: 'Local SQL + pgvector simulator active (no .env)',
+      tagline: 'Your digital security guard, in real time',
+      live: 'Live',
+      demo: 'Demo mode',
+      connecting: 'Connecting…',
+      offline: 'Offline',
+      liveHint: 'Connected to Supabase in real time',
+      demoHint: 'Local simulation, not connected to Supabase',
     },
     controls: {
-      testShieldLabel: 'Test the shield live:',
-      themeToggleLight: 'Switch to Light theme (Blanco)',
-      themeToggleDark: 'Switch to Dark theme (Negro)',
-      themeLabelDark: 'Dark',
-      themeLabelLight: 'Light',
-      languageLabel: 'Language',
-      sendNormal: 'Send Normal Traffic',
-      simulateBruteForce: 'Simulate Brute Force',
-      simulateSqlInjection: 'Simulate SQL Injection',
-      simulateErrorSpike: 'Simulate 500 Spike',
-      curlButton: 'cURL',
-      rulesButton: 'Rules Versioning',
-      sending: 'Sending...',
-      resetDemo: 'Reset',
+      rules: 'Rules',
+      developers: 'Developers',
+      themeLight: 'Light',
+      themeDark: 'Dark',
+      themeToLight: 'Switch to light theme',
+      themeToDark: 'Switch to dark theme',
+      language: 'Language',
+      reset: 'Reset',
     },
-    statusBanner: {
-      protectedBadge: 'SHIELD ACTIVE',
-      warningBadge: 'CAUTION',
-      dangerBadge: 'ATTACK BLOCKED',
-      tamperedBadge: 'INTEGRITY AT RISK',
-      protectedTitle: 'System Protected — Normal traffic',
-      protectedSubtitle: 'Harlequins is monitoring all requests in real time with no active threats.',
-      alertTitle: 'Alert! Attack detected and blocked',
-      tamperedTitle: 'Alert! Protection rules were tampered with',
-      tamperedSubtitle: 'Alerting rules in rules.json were disabled. Restore a healthy version in one click.',
-      restoreRulesAction: 'Restore rules',
-      reasonBruteForce: 'Someone is repeatedly trying to guess passwords.',
-      reasonSqli: 'Data theft attempt blocked (SQL injection).',
-      reasonErrorSpike: 'An unusual spike of server errors was detected.',
-      reasonNovel: 'Never-before-seen behavior was detected and isolated by AI.',
-      reasonSuspicious: 'Suspicious access attempt detected and blocked automatically.',
-      blockedSummaryLabel: 'Threats blocked',
-    },
-    curlDrawer: {
-      title: 'Direct Ingestion via API / cURL',
-      subtitle: 'POST JSON events to the Edge Function to evaluate SQL rules, rolling window Z-Score, and pgvector cosine similarity.',
-      endpointLabel: 'Ingest Endpoint',
-      presetNormal: 'Normal Traffic',
-      presetSqli: 'SQL Injection',
-      presetBruteForce: 'Brute Force',
-      presetSpike: '500 Spike',
-      copy: 'Copy cURL',
+    dev: {
+      title: 'Send your own events',
+      subtitle: 'Copy this command and paste it in a terminal. The event will show up on this screen instantly.',
+      presetNormal: 'Normal visit',
+      presetSqli: 'Data theft',
+      presetBruteForce: 'Password guessing',
+      presetSpike: 'Overloaded server',
+      copy: 'Copy command',
       copied: 'Copied!',
       close: 'Close',
-      demoNote: 'No .env configured: run this command after setting VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY.',
-      liveNote: 'Connected to your Supabase project: ingested logs stream into the UI in milliseconds via Realtime.',
+      liveNote: 'Connected to your Supabase project.',
+      demoNote: 'Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to use it live.',
     },
-    metrics: {
-      eventsPerMin: 'Activity / min',
-      eventsSub: (total, avgLatency) => `${total} recent requests · ${avgLatency} ms response`,
-      anomalyRate: 'Threat level',
-      anomalySub: (anomalies, total) => `${anomalies} blocked out of ${total} requests`,
-      activeAlerts: 'Blocked attacks',
-      alertsSub: (criticalCount) => `${criticalCount} high-risk incidents stopped live`,
-      novelClusters: 'New patterns (AI)',
-      novelSub: (novelCount, totalClusters) => `${novelCount} unseen · ${totalClusters} memory groups`,
-      chartTitle: 'Real-Time Risk Level',
-      chartSubtitle: 'Continuous live monitoring · Red peaks highlight blocked attacks instantly',
-      legendErrorRate: 'Risk level',
-      legendRollingAvg: 'Normal average',
-      legendStddevBand: 'Normal range',
-      legendSpike: 'Attack peak',
-      tooltipBucket: 'Time',
-      tooltipEvents: 'Requests',
-      tooltipErrors: 'Suspicious',
-      tooltipErrorRate: 'Risk level',
-      tooltipAvg: 'Normal avg',
-      tooltipStddev: 'Normal spread',
-      tooltipZScore: 'Intensity',
-      spikeFlag: 'Attack peak',
-      baselineFlag: 'Normal level',
-      noData: 'Waiting for live activity...',
+    hero: {
+      protectedBadge: 'All good',
+      cautionBadge: 'Heads up',
+      attackBadge: 'Attack stopped',
+      tamperedBadge: 'Protection off',
+      protectedTitle: 'System protected — Normal traffic',
+      protectedText: 'Harlequins checks every visit to your app and sees nothing out of the ordinary.',
+      protectedAdvice: 'You don’t need to do anything.',
+      alertTitle: 'Alert! Attack detected and blocked',
+      alertAdvice: 'You don’t need to do anything: we already stopped it for you.',
+      watchAdvice: 'We are keeping a close eye on it for you.',
+      tamperedTitle: 'Someone turned off your protections',
+      tamperedText: 'The rules that decide what to block were changed. Go back to the last safe version.',
+      restoreRules: 'Restore in one click',
+      reasons: {
+        sqli: 'Someone tried to steal information from your database. Data theft attempt blocked.',
+        bruteForce: 'Someone is trying to guess passwords to break into an account.',
+        errorSpike: 'Your server suddenly started failing, which is unusual.',
+        novel: 'A never-before-seen behavior appeared and the AI isolated it.',
+        suspicious: 'We detected a suspicious access attempt and blocked it.',
+      },
+      statReviewed: 'Visits checked',
+      statBlocked: 'Attacks stopped',
+      statLearned: 'New attacks learned',
+    },
+    tryIt: {
+      title: 'Test the shield live',
+      subtitle: 'Pick a situation and watch Harlequins react in seconds.',
+      sending: 'Sending…',
+      result: (count, anomalies) =>
+        anomalies > 0
+          ? `Sent ${count} visits · ${anomalies} stopped`
+          : `Sent ${count} visits · all normal`,
+      scenarios: {
+        normal: {
+          title: 'Normal visits',
+          text: 'People using your app like any other day.',
+          tag: 'Normal traffic',
+        },
+        brute_force: {
+          title: 'Password guessing',
+          text: 'Someone tries many passwords in a row to get into an account.',
+          tag: 'Brute Force',
+        },
+        sqli: {
+          title: 'Data theft',
+          text: 'Someone tries to trick your database into handing over information.',
+          tag: 'SQL Injection',
+        },
+        error_spike: {
+          title: 'Overloaded server',
+          text: 'A sudden wave of errors, as if something just broke.',
+          tag: '500 Spike',
+        },
+      },
+    },
+    howItWorks: {
+      title: 'How does it work?',
+      steps: [
+        {
+          title: 'Receives every visit',
+          text: 'Every request to your app reaches Harlequins instantly.',
+          tag: 'Supabase Edge Function',
+        },
+        {
+          title: 'Spots what’s odd',
+          text: 'The database compares against normal behavior and the AI remembers past attacks.',
+          tag: 'PostgreSQL + pgvector',
+        },
+        {
+          title: 'Blocks and tells you',
+          text: 'If something is dangerous it gets flagged and you see it here in milliseconds.',
+          tag: 'Supabase Realtime',
+        },
+      ],
+      poweredBy: 'Built 100% on Supabase: database, functions, realtime and storage.',
+    },
+    activity: {
+      title: 'Live activity',
+      subtitle: 'Every visit to your app, explained in plain words.',
+      simpleView: 'Simple',
+      techView: 'Technical',
+      filters: {
+        all: (n) => `All · ${n}`,
+        threats: (n) => `Threats · ${n}`,
+      },
+      empty: 'No activity yet. Try one of the situations above.',
+      outcomes: {
+        allowed: 'Allowed',
+        rejected: 'Rejected',
+        blocked: 'Blocked',
+        watched: 'Watching',
+      },
+      normalVisit: (path) => `Normal visit to ${path}`,
+      rejectedVisit: (path) => `Access denied to ${path}`,
+      serverError: (path) => `Server error on ${path}`,
+      from: (ip) => `From ${ip}`,
+      journeyBanner: (n) => `You are viewing the full path of one attack: ${n} connected steps.`,
+      clearJourney: 'Show all activity',
+      journeyButton: 'See the full path of this attack',
+      tech: {
+        time: 'Time',
+        status: 'HTTP',
+        path: 'Path',
+        ip: 'IP',
+        detection: 'Detection',
+        trace: 'Path ID',
+        reason: 'Why it was flagged',
+        noReason: 'Nothing suspicious: normal traffic.',
+        score: 'Risk',
+        zscore: 'Z-Score',
+        similarity: 'Similarity (AI)',
+        similar: 'Similar cases',
+        cluster: 'Group',
+        service: 'Service',
+        payload: 'Received data',
+        noPayload: 'No extra data',
+      },
     },
     alerts: {
-      title: 'Security Alerts',
-      subtitle: 'Plain-language summary of automatically blocked threats',
-      novelBadge: 'NEW',
-      knownBadge: 'KNOWN',
-      humanTitleSqli: 'Data theft attempt blocked',
-      humanTitleBruteForce: 'Password guessing attack blocked',
-      humanTitleErrorSpike: 'Unusual server error spike detected',
-      humanTitleNovel: 'Suspicious access attempt (New)',
-      humanTitleKnown: 'Known attack blocked',
-      aiBlockedLine: 'Automatically blocked by AI memory.',
-      aiBlockedNovelLine: 'Automatically blocked by AI memory — new pattern.',
-      showTechDetails: 'View technical details',
-      hideTechDetails: 'Hide technical details',
-      zScoreLabel: 'Z-Score',
-      similarityLabel: 'pgvector Similarity',
-      similarCountLabel: (count) => `${count} similar ${count === 1 ? 'incident' : 'incidents'}`,
-      firstSeenLabel: 'First sighting in vector memory',
-      clusterLabel: 'Cluster',
-      emptyTitle: 'All clear — no active alerts',
-      emptySubtitle: 'Use the "Test the shield live" buttons above to simulate an attack.',
-      inspectAction: 'Inspect',
-      totalCount: (count) => `${count} alerts`,
-      traceLabel: 'Trace',
-      filterTraceTooltip: 'Filter correlated attack timeline by trace_id',
+      title: 'Stopped attacks',
+      subtitle: 'What matters most, no jargon.',
+      newBadge: 'New',
+      knownBadge: 'Known',
+      titles: {
+        sqli: 'Data theft attempt blocked',
+        bruteForce: 'Password guessing attempt blocked',
+        errorSpike: 'Unusual error spike detected',
+        novel: 'Suspicious access attempt (New)',
+        known: 'Known attack blocked',
+      },
+      blockedLine: 'Automatically blocked by AI memory.',
+      blockedNewLine: 'Automatically blocked. The AI saved it as a new pattern.',
+      watchedLine: 'Automatically detected and under watch.',
+      showTech: 'View technical details',
+      hideTech: 'Hide technical details',
+      zscore: 'Z-Score',
+      similarity: 'Similarity to past attacks',
+      similarCount: (n) => `${n} similar ${n === 1 ? 'case' : 'cases'}`,
+      firstSeen: 'Seen for the first time',
+      journey: 'View path',
+      emptyTitle: 'No attacks right now',
+      emptyText: 'When someone tries something odd, it will show up here in plain words.',
     },
     categories: {
       normal: 'Normal',
       sqli: 'SQL Injection',
       brute_force: 'Brute Force',
       error_spike: '500 Spike',
-      novel_anomaly: 'Novel Anomaly',
+      novel_anomaly: 'New anomaly',
       suspicious: 'Suspicious',
     },
-    logTable: {
-      title: 'Live Log Stream',
-      subtitle: (shown, total) => `Showing ${shown} of ${total} recent events`,
-      searchPlaceholder: 'Filter by IP, path, message, cluster, or SQL reason...',
-      filters: {
-        all: 'All',
-        anomalies: 'Anomalies',
-        sqli: 'SQLi',
-        brute_force: 'Brute Force',
-        errors5xx: '5xx',
-      },
-      columns: {
-        time: 'Time',
-        status: 'HTTP',
-        endpoint: 'Method / Path',
-        ip: 'Source IP',
-        latency: 'Latency',
-        detection: 'Detection / Z',
-        trace: 'Trace ID',
-        message: 'Message',
-      },
-      traceFilterBanner: (traceId, count) => `Connected Trace (${traceId}): ${count} correlated events`,
-      clearTraceFilter: 'Clear trace',
-      emptyFiltered: 'No log events match the active filter or search query.',
-      clearFilters: 'Clear filters',
-      inspector: {
-        title: 'Event Inspector',
-        subtitle: 'Forensic details, SQL trigger verdict, and vector memory',
-        sqlReason: 'SQL Detection Reason',
-        noAnomalyReason: 'Traffic within expected baseline (no rules triggered).',
-        anomalyScore: 'Anomaly Score',
-        zScore: 'Window Z-Score',
-        pgvectorMemory: 'pgvector Threat Memory',
-        clusterLabel: 'Cluster Label',
-        maxSimilarity: 'Max Cosine Similarity',
-        similarIncidents: 'Similar Incidents',
-        threatStatus: 'Pattern Classification',
-        novelThreat: 'NOVEL THREAT (no close neighbors)',
-        knownPattern: 'KNOWN PATTERN (matched in pgvector)',
-        baselineTraffic: 'Baseline traffic',
-        source: 'Source Service',
-        traceId: 'Connected Trace ID',
-        filterByTrace: 'Filter full trace',
-        payloadTitle: 'Payload JSON',
-        noPayload: 'No JSON payload attached',
-        close: 'Close',
-      },
+    chart: {
+      title: 'Risk level',
+      subtitle: 'How traffic looked over the last few minutes. Red diamonds are attacks.',
+      legendRisk: 'Risk level',
+      legendPeak: 'Attack peak',
+      low: 'Low',
+      medium: 'Medium',
+      high: 'High',
+      tooltipVisits: 'Visits',
+      tooltipSuspicious: 'Suspicious',
+      peak: 'Attack peak',
+      normal: 'Normal',
+      noData: 'Waiting for activity…',
     },
-    rulesPanel: {
-      title: 'Storage Versioning Rules (LW16 Day 1)',
-      subtitle: 'Immutable version history for siem-config/rules.json with 1-click incident rollback.',
-      activeFileLabel: 'Active file',
-      healthyBadge: 'HEALTHY',
-      tamperedBadge: 'TAMPERED',
-      tamperedBanner: 'INTEGRITY WARNING: rules.json was tampered with — SQLi detection & Z-Score alerting are disabled. Rollback to a healthy version immediately.',
-      healthyBanner: 'Active rules verified: SQLi detection, Brute Force window & Z-Score alerts are healthy.',
-      simulateTampering: 'Simulate Rule Tampering',
-      simulating: 'Tampering...',
-      rollbackButton: 'Rollback',
-      rollingBack: 'Rolling back...',
-      activeVersionTag: 'ACTIVE',
-      historyTitle: 'Version History (Supabase Storage)',
-      versionIdCol: 'Storage Version ID',
-      timestampCol: 'Timestamp',
-      statusCol: 'Status',
-      noteCol: 'Configuration Summary',
-      actionCol: 'Action',
-      configPreviewTitle: 'Active rules.json Snapshot',
+    rules: {
+      title: 'Protection rules',
+      subtitle:
+        'These are the instructions Harlequins uses to decide what to block. Every change is saved as a backup, so you can go back in one click.',
+      healthyBanner: 'Your rules are intact: every protection is on.',
+      tamperedBanner: 'Someone turned off some of your protections. Restore a safe version.',
+      protections: {
+        sqli: 'Data theft blocking',
+        bruteForce: 'Password guessing blocking',
+        spikes: 'Unusual spike detection',
+      },
+      on: 'On',
+      off: 'Off',
+      sabotage: 'Simulate sabotage',
+      sabotaging: 'Sabotaging…',
+      historyTitle: 'Backups',
+      safeVersion: 'Safe version',
+      sabotagedVersion: 'Sabotaged version',
+      inUse: 'In use',
+      restore: 'Restore',
+      restoring: 'Restoring…',
+      techDetails: 'View technical details',
+      hideTechDetails: 'Hide technical details',
       close: 'Close',
+      storageNote: 'Stored in Supabase Storage with versioning · siem-rules/rules.json',
     },
-    statusBar: {
-      pipelineLabel: 'Pipeline: Edge Ingest → SQL Window Z-Score → pgvector Cosine Memory',
-      lastBatch: (count, anomalies) => `Last batch: +${count} logs (${anomalies} anomalies detected)`,
-      ingestError: 'Failed to ingest to Edge Function',
-      dismiss: 'Dismiss',
+    footer: {
+      poweredBy: 'Built with Supabase · PostgreSQL · pgvector · Edge Functions · Realtime · Storage',
+      ingestError: 'We couldn’t send the events',
+      dismiss: 'Close',
     },
   },
 };

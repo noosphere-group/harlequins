@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AlertCircle, CheckCircle2, X } from 'lucide-react';
+import { AlertCircle, X } from 'lucide-react';
 import { AlertsPanel } from './components/AlertsPanel';
 import { HeaderBar, type ConnectionStatus } from './components/HeaderBar';
 import { LogStreamTable } from './components/LogStreamTable';
 import { MetricsOverview } from './components/MetricsOverview';
 import { StatusHeroBanner } from './components/StatusHeroBanner';
+import { TryShieldPanel } from './components/TryShieldPanel';
 import {
   RulesVersioningPanel,
   type RuleVersionRecord,
@@ -377,12 +378,12 @@ export default function App() {
         void fetchRemoteWindowMetrics();
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        setErrorMsg(`${t.statusBar.ingestError}: ${msg}`);
+        setErrorMsg(`${t.footer.ingestError}: ${msg}`);
       } finally {
         setActiveScenario(null);
       }
     },
-    [activeRules, fetchRemoteWindowMetrics, t.statusBar.ingestError]
+    [activeRules, fetchRemoteWindowMetrics, t.footer.ingestError]
   );
 
   // Sync Storage Versioning history when panel opens in Live mode
@@ -529,7 +530,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="harlequin-bg min-h-screen bg-zinc-50 text-zinc-950 transition-colors dark:bg-[#09090b] dark:text-zinc-100">
+    <div className="harlequin-bg min-h-screen text-ink transition-colors">
       <HeaderBar
         t={t}
         lang={lang}
@@ -540,15 +541,13 @@ export default function App() {
         connectionStatus={connectionStatus}
         ingestEndpointUrl={ingestEndpointUrl}
         supabaseAnonKey={supabaseAnonKey}
-        activeScenario={activeScenario}
-        onSimulate={(scenario) => void handleSimulate(scenario)}
         onResetDemo={handleResetDemo}
         rulesOpen={rulesOpen}
         rulesTampered={rulesTampered}
         onToggleRules={() => setRulesOpen((prev) => !prev)}
       />
 
-      <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 sm:py-7">
+      <main className="mx-auto max-w-[1220px] space-y-7 px-4 py-7 sm:px-6 sm:py-9">
         {/* LW16 Day 1: Storage Versioning rules.json Rollback Panel */}
         <RulesVersioningPanel
           t={t}
@@ -562,7 +561,7 @@ export default function App() {
           onRollback={(versionId) => void handleRollbackRules(versionId)}
         />
 
-        {/* Traffic-Light Hero Status Banner (3-second human-readable status) */}
+        {/* Traffic-Light Hero Status Banner */}
         <StatusHeroBanner
           t={t}
           logs={logs}
@@ -570,9 +569,17 @@ export default function App() {
           onOpenRules={() => setRulesOpen(true)}
         />
 
+        {/* Guided 4-Card "Test the shield live" Bar */}
+        <TryShieldPanel
+          t={t}
+          activeScenario={activeScenario}
+          lastBatch={lastBatch}
+          onSimulate={(scenario) => void handleSimulate(scenario)}
+        />
+
         {/* Dismissible Error Alert */}
         {errorMsg && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-xs text-rose-700 dark:text-rose-300">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-300">
             <div className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 text-rose-500" />
               <span>{errorMsg}</span>
@@ -580,30 +587,20 @@ export default function App() {
             <button
               type="button"
               onClick={() => setErrorMsg(null)}
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] hover:bg-rose-500/20"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold hover:bg-rose-500/20"
             >
               <X className="h-3.5 w-3.5" />
-              {t.statusBar.dismiss}
+              {t.footer.dismiss}
             </button>
           </div>
         )}
 
-        {/* KPI Cards + Simplified Real-Time Risk Chart */}
+        {/* Simplified Real-Time Risk Chart */}
         <MetricsOverview t={t} logs={logs} metrics={metrics} />
 
-        {/* Operational Grid: Log Stream + Inspector (8 cols) | Security Alerts Feed (4 cols) */}
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-          <div className="xl:col-span-8">
-            <LogStreamTable
-              t={t}
-              logs={logs}
-              selectedLog={selectedLog}
-              onSelectLog={(log) => setSelectedLogId(log ? log.id : null)}
-              activeTraceId={activeTraceId}
-              onSelectTrace={setActiveTraceId}
-            />
-          </div>
-          <div className="xl:col-span-4">
+        {/* Operational Grid: Stopped Attacks (5 cols) | Live Activity (7 cols) */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-5">
             <AlertsPanel
               t={t}
               logs={logs}
@@ -615,10 +612,47 @@ export default function App() {
               }
             />
           </div>
+          <div className="lg:col-span-7">
+            <LogStreamTable
+              t={t}
+              logs={logs}
+              selectedLog={selectedLog}
+              onSelectLog={(log) => setSelectedLogId(log ? log.id : null)}
+              activeTraceId={activeTraceId}
+              onSelectTrace={setActiveTraceId}
+            />
+          </div>
         </div>
 
-        {/* Discreet Technical Pipeline Footer */}
-        <footer className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-200/70 bg-white/75 px-4 py-2.5 font-mono text-[11px] text-zinc-500 dark:border-zinc-800/60 dark:bg-zinc-950/70 dark:text-zinc-400">
+        {/* Simple 3-step "How it works" explanation */}
+        <section className="rounded-3xl border border-line bg-card/85 p-6">
+          <h2 className="text-base font-bold text-ink">{t.howItWorks.title}</h2>
+          <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+            {t.howItWorks.steps.map((step, i) => {
+              const diamonds = ['bg-emerald-500', 'bg-amber-500', 'bg-rose-500'];
+              return (
+                <div
+                  key={step.title}
+                  className="rounded-2xl border border-line bg-paper/70 p-4"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 text-sm font-bold text-ink">
+                      <span className={`h-2.5 w-2.5 rotate-45 ${diamonds[i]}`} />
+                      {i + 1}. {step.title}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-ink-2">{step.text}</p>
+                  <p className="mt-3 font-mono text-[10px] font-semibold text-ink-3">
+                    {step.tag}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Clean Footer */}
+        <footer className="flex flex-wrap items-center justify-between gap-2 px-1 pb-4 text-xs text-ink-3">
           <div className="flex items-center gap-2">
             <span className="flex items-center gap-1" aria-hidden="true">
               <span className="h-1.5 w-1.5 rotate-45 bg-emerald-500" />
@@ -626,16 +660,7 @@ export default function App() {
               <span className="h-1.5 w-1.5 rotate-45 bg-rose-500" />
               <span className="h-1.5 w-1.5 rotate-45 bg-indigo-500" />
             </span>
-            <span>{t.statusBar.pipelineLabel}</span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            {lastBatch && (
-              <span className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                {t.statusBar.lastBatch(lastBatch.count, lastBatch.anomalies)}
-              </span>
-            )}
+            <span>{t.footer.poweredBy}</span>
           </div>
         </footer>
       </main>
