@@ -37,6 +37,7 @@ export interface LogEntry {
   max_similarity: number | null;
   is_novel_threat: boolean;
   cluster_label: string | null;
+  trace_id: string | null;
 }
 
 export interface IngestResponse {
@@ -56,6 +57,7 @@ interface NormalizedLogRow {
   severity: Severity;
   message: string;
   payload: Record<string, unknown> | null;
+  trace_id: string;
 }
 
 const MAX_BATCH_SIZE = 50;
@@ -82,6 +84,7 @@ const LOG_ENTRY_COLUMNS = [
   'max_similarity',
   'is_novel_threat',
   'cluster_label',
+  'trace_id',
 ].join(',');
 
 export const corsHeaders: Record<string, string> = {
@@ -160,6 +163,10 @@ function extractRawLogs(body: unknown): { logs: unknown[] } | { error: string } 
   };
 }
 
+function generateTraceId(): string {
+  return `trc_${crypto.randomUUID().replace(/-/g, '').slice(0, 8)}`;
+}
+
 function validateAndNormalizeLog(
   raw: unknown,
   index: number,
@@ -188,6 +195,13 @@ function validateAndNormalizeLog(
   }
   if (input.ip_address !== undefined && typeof input.ip_address !== 'string') {
     return { error: `Validation error at ${label}: 'ip_address' must be a string` };
+  }
+  if (
+    input.trace_id !== undefined &&
+    input.trace_id !== null &&
+    typeof input.trace_id !== 'string'
+  ) {
+    return { error: `Validation error at ${label}: 'trace_id' must be a string` };
   }
 
   if (input.status_code !== undefined) {
@@ -246,6 +260,10 @@ function validateAndNormalizeLog(
       severity: input.severity ?? inferSeverity(statusCode),
       message: input.message.trim(),
       payload: input.payload ?? null,
+      trace_id:
+        typeof input.trace_id === 'string' && input.trace_id.trim().length > 0
+          ? input.trace_id.trim()
+          : generateTraceId(),
     },
   };
 }

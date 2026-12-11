@@ -10,6 +10,7 @@ export interface IngestLogInput {
   severity?: Severity;
   message: string;
   payload?: Record<string, unknown>;
+  trace_id?: string;
 }
 
 export type EmbeddingProvider = 'openai' | 'deterministic-fallback';
