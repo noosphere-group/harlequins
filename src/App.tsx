@@ -4,17 +4,25 @@ import { AlertsPanel } from './components/AlertsPanel';
 import { HeaderBar, type ConnectionStatus } from './components/HeaderBar';
 import { LogStreamTable } from './components/LogStreamTable';
 import { MetricsOverview } from './components/MetricsOverview';
+import {
+  RulesVersioningPanel,
+  type RuleVersionRecord,
+  type RuleVersionStatus,
+} from './components/RulesVersioningPanel';
 import { translations, type Language, type ThemeMode } from './lib/i18n';
 import {
   computeWindowMetrics,
   createInitialDemoLogs,
+  DEFAULT_HEALTHY_RULES,
   generateScenarioInputs,
   processSimulatedLogs,
+  type RulesConfig,
   type SimulationScenario,
 } from './lib/simulator';
 import {
   ingestEndpointUrl,
   isSupabaseConfigured,
+  rulesVersioningEndpointUrl,
   supabase,
   supabaseAnonKey,
 } from './lib/supabase';
@@ -43,6 +51,94 @@ function readInitialLanguage(): Language {
   return 'es';
 }
 
+function createInitialRuleVersions(): RuleVersionRecord[] {
+  const now = Date.now();
+  return [
+    {
+      version_id: 'ver_01j9h_healthy_v2',
+      created_at: new Date(now - 3600_000).toISOString(),
+      status: 'HEALTHY',
+      summary: 'SQLi regex + 2m Brute Force + Z-Score ≥ 2.0σ enabled',
+      rules: { ...DEFAULT_HEALTHY_RULES },
+    },
+    {
+      version_id: 'ver_01j9h_healthy_v1',
+      created_at: new Date(now - 86_400_000).toISOString(),
+      status: 'HEALTHY',
+      summary: 'Initial pgSIEM baseline ruleset (Z-Score ≥ 2.2σ)',
+      rules: {
+        sqli_enabled: true,
+        brute_force_enabled: true,
+        zscore_enabled: true,
+        zscore_threshold: 2.2,
+      },
+    },
+  ];
+}
+
+function normalizeRemoteRuleVersions(
+  payload: unknown,
+  fallbackVersions: RuleVersionRecord[]
+): { versions: RuleVersionRecord[]; activeId: string | null } {
+  if (!payload || typeof payload !== 'object') {
+    return { versions: fallbackVersions, activeId: null };
+  }
+  const obj = payload as Record<string, unknown>;
+  const rawList = Array.isArray(obj.versions)
+    ? obj.versions
+    : Array.isArray(obj.history)
+      ? obj.history
+      : null;
+
+  if (!rawList || rawList.length === 0) {
+    return { versions: fallbackVersions, activeId: null };
+  }
+
+  const mapped: RuleVersionRecord[] = rawList.map((item, idx) => {
+    const rec = (item ?? {}) as Record<string, unknown>;
+    const rawRules = (rec.rules ?? rec.config ?? {}) as Record<string, unknown>;
+    const sqliEnabled =
+      typeof rawRules.sqli_enabled === 'boolean' ? rawRules.sqli_enabled : true;
+    const zscoreEnabled =
+      typeof rawRules.zscore_enabled === 'boolean' ? rawRules.zscore_enabled : true;
+    const bruteForceEnabled =
+      typeof rawRules.brute_force_enabled === 'boolean' ? rawRules.brute_force_enabled : true;
+    const zThreshold =
+      typeof rawRules.zscore_threshold === 'number' ? rawRules.zscore_threshold : 2.0;
+
+    const statusFromApi = String(rec.status ?? '').toUpperCase();
+    const status: RuleVersionStatus =
+      statusFromApi === 'TAMPERED' || !sqliEnabled || !zscoreEnabled ? 'TAMPERED' : 'HEALTHY';
+
+    return {
+      version_id: String(rec.version_id ?? rec.id ?? `ver_remote_${idx + 1}`),
+      created_at: String(rec.created_at ?? rec.updated_at ?? new Date().toISOString()),
+      status,
+      summary: String(
+        rec.summary ??
+          (status === 'TAMPERED'
+            ? 'SQLi & Z-Score alerts disabled'
+            : 'SQLi + Brute Force + Z-Score active')
+      ),
+      rules: {
+        sqli_enabled: sqliEnabled,
+        brute_force_enabled: bruteForceEnabled,
+        zscore_enabled: zscoreEnabled,
+        zscore_threshold: zThreshold,
+      },
+    };
+  });
+
+  const activeId =
+    typeof obj.active_version_id === 'string'
+      ? obj.active_version_id
+      : typeof obj.activeVersionId === 'string'
+        ? obj.activeVersionId
+        : mapped[0]?.version_id ?? null;
+
+  return { versions: mapped, activeId };
+}
+
 function mergeLogs(existing: LogEntry[], incoming: LogEntry[]): LogEntry[] {
   const byId = new Map<string, LogEntry>();
   for (const item of existing) {
@@ -67,9 +163,27 @@ export default function App() {
     isSupabaseConfigured ? 'connecting' : 'demo'
   );
   const [selectedLogId, setSelectedLogId] = useState<string | null>(null);
+  const [activeTraceId, setActiveTraceId] = useState<string | null>(null);
   const [activeScenario, setActiveScenario] = useState<SimulationScenario | null>(null);
   const [lastBatch, setLastBatch] = useState<{ count: number; anomalies: number } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // LW16 Day 1: Storage Versioning (rules.json) state
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const [ruleVersions, setRuleVersions] = useState<RuleVersionRecord[]>(createInitialRuleVersions);
+  const [activeRuleVersionId, setActiveRuleVersionId] = useState<string>(
+    () => createInitialRuleVersions()[0].version_id
+  );
+  const [rulesBusyAction, setRulesBusyAction] = useState<'tamper' | string | null>(null);
+  const [rulesErrorMsg, setRulesErrorMsg] = useState<string | null>(null);
+
+  const activeRuleVersion = useMemo(
+    () =>
+      ruleVersions.find((v) => v.version_id === activeRuleVersionId) ?? ruleVersions[0],
+    [ruleVersions, activeRuleVersionId]
+  );
+  const activeRules: RulesConfig = activeRuleVersion?.rules ?? DEFAULT_HEALTHY_RULES;
+  const rulesTampered = activeRuleVersion?.status === 'TAMPERED';
 
   const t = translations[lang];
 
@@ -196,7 +310,7 @@ export default function App() {
       if (!isSupabaseConfigured) {
         await new Promise((resolve) => setTimeout(resolve, 140));
         setLogs((prev) => {
-          const result = processSimulatedLogs(inputs, prev);
+          const result = processSimulatedLogs(inputs, prev, activeRules);
           setLastBatch({
             count: result.ingested,
             anomalies: result.anomalies_detected,
@@ -239,15 +353,150 @@ export default function App() {
         setActiveScenario(null);
       }
     },
-    [fetchRemoteWindowMetrics, t.statusBar.ingestError]
+    [activeRules, fetchRemoteWindowMetrics, t.statusBar.ingestError]
+  );
+
+  // Sync Storage Versioning history when panel opens in Live mode
+  useEffect(() => {
+    if (!isSupabaseConfigured || !rulesOpen) return;
+    let cancelled = false;
+    const loadRulesVersions = async () => {
+      try {
+        const res = await fetch(rulesVersioningEndpointUrl, {
+          method: 'GET',
+          headers: {
+            Authorization: `Bearer ${supabaseAnonKey}`,
+            apikey: supabaseAnonKey,
+          },
+        });
+        if (!res.ok || cancelled) return;
+        const json = (await res.json()) as unknown;
+        if (cancelled) return;
+        let nextActiveId: string | null = null;
+        setRuleVersions((prev) => {
+          const normalized = normalizeRemoteRuleVersions(json, prev);
+          nextActiveId = normalized.activeId;
+          return normalized.versions;
+        });
+        if (nextActiveId) {
+          setActiveRuleVersionId(nextActiveId);
+        }
+      } catch {
+        // Keep current snapshot on network failure
+      }
+    };
+    void loadRulesVersions();
+    return () => {
+      cancelled = true;
+    };
+  }, [rulesOpen]);
+
+  const handleSimulateTampering = useCallback(async () => {
+    setRulesBusyAction('tamper');
+    setRulesErrorMsg(null);
+
+    const tamperedRules: RulesConfig = {
+      sqli_enabled: false,
+      brute_force_enabled: true,
+      zscore_enabled: false,
+      zscore_threshold: 99.0,
+    };
+
+    if (!isSupabaseConfigured) {
+      await new Promise((resolve) => setTimeout(resolve, 140));
+      const newVerId = `ver_tamp_${Math.floor(Math.random() * 0xfffff)
+        .toString(16)
+        .padStart(5, '0')}`;
+      const tamperedRecord: RuleVersionRecord = {
+        version_id: newVerId,
+        created_at: new Date().toISOString(),
+        status: 'TAMPERED',
+        summary: 'sqli_enabled=false, zscore_enabled=false (alerts disabled)',
+        rules: tamperedRules,
+      };
+      setRuleVersions((prev) => [tamperedRecord, ...prev]);
+      setActiveRuleVersionId(newVerId);
+      setRulesBusyAction(null);
+      return;
+    }
+
+    try {
+      const res = await fetch(rulesVersioningEndpointUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${supabaseAnonKey}`,
+          apikey: supabaseAnonKey,
+        },
+        body: JSON.stringify({ action: 'tamper' }),
+      });
+      if (!res.ok) {
+        const bodyText = await res.text();
+        throw new Error(`HTTP ${res.status}: ${bodyText || res.statusText}`);
+      }
+      const json = (await res.json()) as unknown;
+      const normalized = normalizeRemoteRuleVersions(json, ruleVersions);
+      setRuleVersions(normalized.versions);
+      if (normalized.activeId) {
+        setActiveRuleVersionId(normalized.activeId);
+      }
+    } catch (err) {
+      setRulesErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setRulesBusyAction(null);
+    }
+  }, [ruleVersions]);
+
+  const handleRollbackRules = useCallback(
+    async (versionId: string) => {
+      setRulesBusyAction(versionId);
+      setRulesErrorMsg(null);
+
+      if (!isSupabaseConfigured) {
+        await new Promise((resolve) => setTimeout(resolve, 140));
+        setActiveRuleVersionId(versionId);
+        setRulesBusyAction(null);
+        return;
+      }
+
+      try {
+        const res = await fetch(rulesVersioningEndpointUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${supabaseAnonKey}`,
+            apikey: supabaseAnonKey,
+          },
+          body: JSON.stringify({ action: 'rollback', version_id: versionId }),
+        });
+        if (!res.ok) {
+          const bodyText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${bodyText || res.statusText}`);
+        }
+        const json = (await res.json()) as unknown;
+        const normalized = normalizeRemoteRuleVersions(json, ruleVersions);
+        setRuleVersions(normalized.versions);
+        setActiveRuleVersionId(normalized.activeId ?? versionId);
+      } catch (err) {
+        setRulesErrorMsg(err instanceof Error ? err.message : String(err));
+      } finally {
+        setRulesBusyAction(null);
+      }
+    },
+    [ruleVersions]
   );
 
   const handleResetDemo = useCallback(() => {
     if (isSupabaseConfigured) return;
     setLogs(createInitialDemoLogs());
     setSelectedLogId(null);
+    setActiveTraceId(null);
     setLastBatch(null);
     setErrorMsg(null);
+    const initialRules = createInitialRuleVersions();
+    setRuleVersions(initialRules);
+    setActiveRuleVersionId(initialRules[0].version_id);
+    setRulesErrorMsg(null);
   }, []);
 
   return (
@@ -265,9 +514,24 @@ export default function App() {
         activeScenario={activeScenario}
         onSimulate={(scenario) => void handleSimulate(scenario)}
         onResetDemo={handleResetDemo}
+        rulesOpen={rulesOpen}
+        rulesTampered={rulesTampered}
+        onToggleRules={() => setRulesOpen((prev) => !prev)}
       />
 
       <main className="mx-auto max-w-[1440px] space-y-5 px-4 py-5 sm:px-6">
+        {/* LW16 Day 1: Storage Versioning rules.json Rollback Panel */}
+        <RulesVersioningPanel
+          t={t}
+          open={rulesOpen}
+          onClose={() => setRulesOpen(false)}
+          activeVersionId={activeRuleVersionId}
+          versions={ruleVersions}
+          busyAction={rulesBusyAction}
+          errorMsg={rulesErrorMsg}
+          onSimulateTampering={() => void handleSimulateTampering()}
+          onRollback={(versionId) => void handleRollbackRules(versionId)}
+        />
         {/* Compact Pipeline Status & Feedback Strip */}
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-zinc-200/90 bg-white/80 px-3.5 py-2 font-mono text-[11px] text-zinc-600 dark:border-zinc-800/80 dark:bg-zinc-950/75 dark:text-zinc-400">
           <div className="flex items-center gap-2">
@@ -319,6 +583,8 @@ export default function App() {
               logs={logs}
               selectedLog={selectedLog}
               onSelectLog={(log) => setSelectedLogId(log ? log.id : null)}
+              activeTraceId={activeTraceId}
+              onSelectTrace={setActiveTraceId}
             />
           </div>
           <div className="xl:col-span-4">
@@ -327,6 +593,10 @@ export default function App() {
               logs={logs}
               selectedLogId={selectedLogId}
               onSelectLog={(log) => setSelectedLogId(log.id)}
+              activeTraceId={activeTraceId}
+              onSelectTrace={(traceId) =>
+                setActiveTraceId((prev) => (prev === traceId ? null : traceId))
+              }
             />
           </div>
         </div>

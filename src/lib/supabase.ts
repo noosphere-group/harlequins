@@ -25,6 +25,10 @@ export const ingestEndpointUrl: string =
       ? `${supabaseUrl}/functions/v1/ingest-logs`
       : 'https://YOUR_PROJECT_REF.supabase.co/functions/v1/ingest-logs';
 
+export const rulesVersioningEndpointUrl: string = supabaseUrl
+  ? `${supabaseUrl}/functions/v1/rules-versioning`
+  : 'https://YOUR_PROJECT_REF.supabase.co/functions/v1/rules-versioning';
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey, {
       realtime: {

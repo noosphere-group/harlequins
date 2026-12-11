@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronRight, Search, Sparkles, X } from 'lucide-react';
+import { ChevronRight, GitBranch, Search, Sparkles, X } from 'lucide-react';
 import type { Translations } from '../lib/i18n';
 import type { LogEntry, ThreatCategory } from '../types/siem';
 
@@ -10,6 +10,8 @@ interface LogStreamTableProps {
   logs: LogEntry[];
   selectedLog: LogEntry | null;
   onSelectLog: (log: LogEntry | null) => void;
+  activeTraceId: string | null;
+  onSelectTrace: (traceId: string | null) => void;
 }
 
 function statusPillClass(status: number): string {
@@ -55,6 +57,8 @@ export function LogStreamTable({
   logs,
   selectedLog,
   onSelectLog,
+  activeTraceId,
+  onSelectTrace,
 }: LogStreamTableProps) {
   const [filter, setFilter] = useState<LogFilterKey>('all');
   const [search, setSearch] = useState('');
@@ -73,6 +77,7 @@ export function LogStreamTable({
   const filteredLogs = useMemo(() => {
     const q = search.trim().toLowerCase();
     return logs.filter((log) => {
+      if (activeTraceId && log.trace_id !== activeTraceId) return false;
       if (filter === 'anomalies' && !log.is_anomaly) return false;
       if (filter === 'sqli' && log.threat_category !== 'sqli') return false;
       if (filter === 'brute_force' && log.threat_category !== 'brute_force') return false;
@@ -87,6 +92,7 @@ export function LogStreamTable({
         log.message,
         log.anomaly_reason ?? '',
         log.cluster_label ?? '',
+        log.trace_id ?? '',
         String(log.status_code),
         log.threat_category,
       ]
@@ -95,7 +101,7 @@ export function LogStreamTable({
 
       return haystack.includes(q);
     });
-  }, [logs, filter, search]);
+  }, [logs, filter, search, activeTraceId]);
 
   const filterPills: Array<{ key: LogFilterKey; label: string; count: number }> = [
     { key: 'all', label: t.logTable.filters.all, count: counts.all },
@@ -174,6 +180,24 @@ export function LogStreamTable({
             );
           })}
         </div>
+
+        {/* Active Connected Logs trace_id Correlation Filter Banner */}
+        {activeTraceId && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-indigo-500/40 bg-indigo-500/10 px-3 py-1.5 font-mono text-[11px] text-indigo-800 dark:text-indigo-200">
+            <div className="flex items-center gap-2">
+              <GitBranch className="h-3.5 w-3.5 text-indigo-500" />
+              <span>{t.logTable.traceFilterBanner(activeTraceId, filteredLogs.length)}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => onSelectTrace(null)}
+              className="inline-flex items-center gap-1 rounded border border-indigo-500/35 bg-white/70 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 hover:bg-white dark:bg-zinc-900/80 dark:text-indigo-300 dark:hover:bg-zinc-900"
+            >
+              <X className="h-3 w-3" />
+              {t.logTable.clearTraceFilter}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Expandable / Selected Event Inspector Drawer */}
@@ -251,6 +275,31 @@ export function LogStreamTable({
                 </div>
               </div>
 
+              {selectedLog.trace_id && (
+                <div className="flex items-center justify-between gap-2 border-t border-zinc-100 pt-2.5 font-mono text-[11px] dark:border-zinc-800">
+                  <div>
+                    <span className="block text-[10px] text-zinc-500 dark:text-zinc-400">
+                      {t.logTable.inspector.traceId}
+                    </span>
+                    <span className="font-semibold text-indigo-600 dark:text-indigo-400">
+                      {selectedLog.trace_id}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onSelectTrace(
+                        activeTraceId === selectedLog.trace_id ? null : selectedLog.trace_id!
+                      )
+                    }
+                    className="inline-flex items-center gap-1 rounded border border-indigo-500/40 bg-indigo-500/10 px-2 py-1 text-[10px] font-semibold text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-300"
+                  >
+                    <GitBranch className="h-3 w-3" />
+                    <span>{t.logTable.inspector.filterByTrace}</span>
+                  </button>
+                </div>
+              )}
+
               <div className="border-t border-zinc-100 pt-2.5 dark:border-zinc-800">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
@@ -323,12 +372,13 @@ export function LogStreamTable({
             <p className="font-mono text-xs text-zinc-500 dark:text-zinc-400">
               {t.logTable.emptyFiltered}
             </p>
-            {(filter !== 'all' || search) && (
+            {(filter !== 'all' || search || activeTraceId) && (
               <button
                 type="button"
                 onClick={() => {
                   setFilter('all');
                   setSearch('');
+                  onSelectTrace(null);
                 }}
                 className="mt-2 rounded border border-zinc-300 px-2.5 py-1 font-mono text-xs text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
               >
@@ -350,6 +400,9 @@ export function LogStreamTable({
                   {t.logTable.columns.latency}
                 </th>
                 <th className="px-3 py-2 font-semibold">{t.logTable.columns.detection}</th>
+                <th className="hidden px-3 py-2 font-semibold lg:table-cell">
+                  {t.logTable.columns.trace}
+                </th>
                 <th className="hidden px-3 py-2 font-semibold xl:table-cell">
                   {t.logTable.columns.message}
                 </th>
@@ -434,6 +487,30 @@ export function LogStreamTable({
                           </span>
                         )}
                       </div>
+                    </td>
+
+                    <td className="hidden whitespace-nowrap px-3 py-2 text-[10px] lg:table-cell">
+                      {log.trace_id ? (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectTrace(
+                              activeTraceId === log.trace_id ? null : log.trace_id!
+                            );
+                          }}
+                          className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono transition ${
+                            activeTraceId === log.trace_id
+                              ? 'border-indigo-500 bg-indigo-500 text-white'
+                              : 'border-indigo-500/30 bg-indigo-500/10 text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-300'
+                          }`}
+                        >
+                          <GitBranch className="h-2.5 w-2.5" />
+                          <span>{log.trace_id}</span>
+                        </button>
+                      ) : (
+                        <span className="text-zinc-400">—</span>
+                      )}
                     </td>
 
                     <td className="hidden max-w-[260px] truncate px-3 py-2 text-[11px] text-zinc-600 dark:text-zinc-400 xl:table-cell">

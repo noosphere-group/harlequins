@@ -25,6 +25,7 @@ export interface Translations {
     simulateSqlInjection: string;
     simulateErrorSpike: string;
     curlButton: string;
+    rulesButton: string;
     sending: string;
     resetDemo: string;
   };
@@ -82,6 +83,8 @@ export interface Translations {
     emptySubtitle: string;
     inspectAction: string;
     totalCount: (count: number) => string;
+    traceLabel: string;
+    filterTraceTooltip: string;
   };
   categories: Record<ThreatCategory, string>;
   logTable: {
@@ -102,8 +105,11 @@ export interface Translations {
       ip: string;
       latency: string;
       detection: string;
+      trace: string;
       message: string;
     };
+    traceFilterBanner: (traceId: string, count: number) => string;
+    clearTraceFilter: string;
     emptyFiltered: string;
     clearFilters: string;
     inspector: {
@@ -122,10 +128,34 @@ export interface Translations {
       knownPattern: string;
       baselineTraffic: string;
       source: string;
+      traceId: string;
+      filterByTrace: string;
       payloadTitle: string;
       noPayload: string;
       close: string;
     };
+  };
+  rulesPanel: {
+    title: string;
+    subtitle: string;
+    activeFileLabel: string;
+    healthyBadge: string;
+    tamperedBadge: string;
+    tamperedBanner: string;
+    healthyBanner: string;
+    simulateTampering: string;
+    simulating: string;
+    rollbackButton: string;
+    rollingBack: string;
+    activeVersionTag: string;
+    historyTitle: string;
+    versionIdCol: string;
+    timestampCol: string;
+    statusCol: string;
+    actionCol: string;
+    configPreviewTitle: string;
+    noteCol: string;
+    close: string;
   };
   statusBar: {
     pipelineLabel: string;
@@ -158,6 +188,7 @@ export const translations: Record<Language, Translations> = {
       simulateSqlInjection: 'Simular SQL Injection',
       simulateErrorSpike: 'Simular 500 Spike',
       curlButton: 'cURL',
+      rulesButton: 'Reglas v1',
       sending: 'Enviando...',
       resetDemo: 'Reiniciar',
     },
@@ -215,6 +246,8 @@ export const translations: Record<Language, Translations> = {
       emptySubtitle: 'Dispara una simulación arriba o envía logs vía cURL para activar el motor pgSIEM.',
       inspectAction: 'Inspeccionar',
       totalCount: (count) => `${count} alertas`,
+      traceLabel: 'Trace',
+      filterTraceTooltip: 'Filtrar línea de tiempo correlacionada por trace_id',
     },
     categories: {
       normal: 'Normal',
@@ -242,8 +275,11 @@ export const translations: Record<Language, Translations> = {
         ip: 'IP Origen',
         latency: 'Latencia',
         detection: 'Detección / Z',
+        trace: 'Trace ID',
         message: 'Mensaje',
       },
+      traceFilterBanner: (traceId, count) => `Trace conectado (${traceId}): ${count} eventos correlacionados`,
+      clearTraceFilter: 'Limpiar trace',
       emptyFiltered: 'Ningún evento coincide con el filtro o búsqueda actual.',
       clearFilters: 'Limpiar filtros',
       inspector: {
@@ -262,10 +298,34 @@ export const translations: Record<Language, Translations> = {
         knownPattern: 'RECURRENTE (asociado en pgvector)',
         baselineTraffic: 'Tráfico baseline',
         source: 'Servicio origen',
+        traceId: 'Connected Trace ID',
+        filterByTrace: 'Ver trace completo',
         payloadTitle: 'Payload JSON',
         noPayload: 'Sin payload adjunto',
         close: 'Cerrar',
       },
+    },
+    rulesPanel: {
+      title: 'Versionado de Reglas en Storage (LW16 Day 1)',
+      subtitle: 'Control inmutable de versiones para siem-config/rules.json con rollback inmediato en 1 clic.',
+      activeFileLabel: 'Archivo activo',
+      healthyBadge: 'HEALTHY',
+      tamperedBadge: 'TAMPERED',
+      tamperedBanner: 'ALERTA DE INTEGRIDAD: rules.json fue alterado — detección SQLi y alertas Z-Score deshabilitadas. Ejecuta Rollback a una versión saludable.',
+      healthyBanner: 'Reglas activas verificadas: detección SQLi, Brute Force y Z-Score operando normalmente.',
+      simulateTampering: 'Simular alteración de reglas',
+      simulating: 'Alterando...',
+      rollbackButton: 'Rollback',
+      rollingBack: 'Restaurando...',
+      activeVersionTag: 'ACTIVA',
+      historyTitle: 'Historial de Versiones (Supabase Storage)',
+      versionIdCol: 'Storage Version ID',
+      timestampCol: 'Marca temporal',
+      statusCol: 'Estado',
+      noteCol: 'Resumen de configuración',
+      actionCol: 'Acción',
+      configPreviewTitle: 'Snapshot JSON de rules.json activo',
+      close: 'Cerrar',
     },
     statusBar: {
       pipelineLabel: 'Pipeline: Edge Ingest → SQL Window Z-Score → pgvector Cosine Memory',
@@ -296,6 +356,7 @@ export const translations: Record<Language, Translations> = {
       simulateSqlInjection: 'Simulate SQL Injection',
       simulateErrorSpike: 'Simulate 500 Spike',
       curlButton: 'cURL',
+      rulesButton: 'Rules Versioning',
       sending: 'Ingesting...',
       resetDemo: 'Reset',
     },
@@ -353,6 +414,8 @@ export const translations: Record<Language, Translations> = {
       emptySubtitle: 'Trigger an attack simulation above or POST logs via cURL to engage pgSIEM.',
       inspectAction: 'Inspect',
       totalCount: (count) => `${count} alerts`,
+      traceLabel: 'Trace',
+      filterTraceTooltip: 'Filter correlated attack timeline by trace_id',
     },
     categories: {
       normal: 'Normal',
@@ -380,8 +443,11 @@ export const translations: Record<Language, Translations> = {
         ip: 'Source IP',
         latency: 'Latency',
         detection: 'Detection / Z',
+        trace: 'Trace ID',
         message: 'Message',
       },
+      traceFilterBanner: (traceId, count) => `Connected Trace (${traceId}): ${count} correlated events`,
+      clearTraceFilter: 'Clear trace',
       emptyFiltered: 'No log events match the active filter or search query.',
       clearFilters: 'Clear filters',
       inspector: {
@@ -400,10 +466,34 @@ export const translations: Record<Language, Translations> = {
         knownPattern: 'KNOWN PATTERN (matched in pgvector)',
         baselineTraffic: 'Baseline traffic',
         source: 'Source Service',
+        traceId: 'Connected Trace ID',
+        filterByTrace: 'Filter full trace',
         payloadTitle: 'Payload JSON',
         noPayload: 'No JSON payload attached',
         close: 'Close',
       },
+    },
+    rulesPanel: {
+      title: 'Storage Versioning Rules (LW16 Day 1)',
+      subtitle: 'Immutable version history for siem-config/rules.json with 1-click incident rollback.',
+      activeFileLabel: 'Active file',
+      healthyBadge: 'HEALTHY',
+      tamperedBadge: 'TAMPERED',
+      tamperedBanner: 'INTEGRITY WARNING: rules.json was tampered with — SQLi detection & Z-Score alerting are disabled. Rollback to a healthy version immediately.',
+      healthyBanner: 'Active rules verified: SQLi detection, Brute Force window & Z-Score alerts are healthy.',
+      simulateTampering: 'Simulate Rule Tampering',
+      simulating: 'Tampering...',
+      rollbackButton: 'Rollback',
+      rollingBack: 'Rolling back...',
+      activeVersionTag: 'ACTIVE',
+      historyTitle: 'Version History (Supabase Storage)',
+      versionIdCol: 'Storage Version ID',
+      timestampCol: 'Timestamp',
+      statusCol: 'Status',
+      noteCol: 'Configuration Summary',
+      actionCol: 'Action',
+      configPreviewTitle: 'Active rules.json Snapshot',
+      close: 'Close',
     },
     statusBar: {
       pipelineLabel: 'Pipeline: Edge Ingest → SQL Window Z-Score → pgvector Cosine Memory',

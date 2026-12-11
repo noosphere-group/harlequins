@@ -5,6 +5,7 @@ import {
   Copy,
   DatabaseZap,
   Flame,
+  History,
   RotateCcw,
   ShieldAlert,
   Terminal,
@@ -29,6 +30,9 @@ interface HeaderBarProps {
   activeScenario: SimulationScenario | null;
   onSimulate: (scenario: SimulationScenario) => void;
   onResetDemo?: () => void;
+  rulesOpen: boolean;
+  rulesTampered: boolean;
+  onToggleRules: () => void;
 }
 
 export function HarlequinLogo({ className = 'w-7 h-7' }: { className?: string }) {
@@ -65,6 +69,9 @@ export function HeaderBar({
   activeScenario,
   onSimulate,
   onResetDemo,
+  rulesOpen,
+  rulesTampered,
+  onToggleRules,
 }: HeaderBarProps) {
   const [curlOpen, setCurlOpen] = useState(false);
   const [curlScenario, setCurlScenario] = useState<SimulationScenario>('sqli');
@@ -218,6 +225,28 @@ export function HeaderBar({
                   ? t.controls.sending
                   : t.controls.simulateErrorSpike}
               </span>
+            </button>
+
+            {/* Rules Versioning Drawer Toggle (LW16 Day 1) */}
+            <button
+              type="button"
+              onClick={onToggleRules}
+              aria-expanded={rulesOpen}
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-xs font-medium transition ${
+                rulesTampered
+                  ? 'border-rose-500/50 bg-rose-500/15 text-rose-700 hover:bg-rose-500/25 dark:text-rose-300'
+                  : rulesOpen
+                    ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                    : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800'
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  rulesTampered ? 'bg-rose-500 animate-pulse' : 'bg-emerald-500'
+                }`}
+              />
+              <History className="h-3.5 w-3.5" />
+              <span>{t.controls.rulesButton}</span>
             </button>
 
             {/* cURL Drawer Toggle */}

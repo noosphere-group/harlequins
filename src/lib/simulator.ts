@@ -9,10 +9,31 @@ import type {
 
 export type SimulationScenario = 'normal' | 'brute_force' | 'sqli' | 'error_spike';
 
+export interface RulesConfig {
+  sqli_enabled: boolean;
+  brute_force_enabled: boolean;
+  zscore_enabled: boolean;
+  zscore_threshold: number;
+}
+
+export const DEFAULT_HEALTHY_RULES: RulesConfig = {
+  sqli_enabled: true,
+  brute_force_enabled: true,
+  zscore_enabled: true,
+  zscore_threshold: 2.0,
+};
+
 const ATTACKER_IPS = ['185.220.101.47', '91.240.118.172', '45.155.205.91', '193.32.162.88'];
 const NORMAL_IPS = ['10.24.12.8', '10.24.18.42', '172.16.4.19', '192.0.2.14', '198.51.100.77'];
 
 let bruteForceBurstCounter = 0;
+
+function makeTraceId(prefix: string): string {
+  const rand = Math.floor(Math.random() * 0xffffff)
+    .toString(16)
+    .padStart(6, '0');
+  return `${prefix}_${rand}`;
+}
 
 function pick<T>(items: T[], index: number): T {
   return items[index % items.length];
@@ -95,27 +116,32 @@ export function generateNormalTraffic(): IngestLogInput[] {
     },
   ];
 
+  const baseTrace = makeTraceId('trc_req');
   return templates.map((tpl, idx) => ({
     ...tpl,
     ip_address: pick(NORMAL_IPS, idx + randomInt(0, 4)),
     latency_ms: randomInt(11, 88),
+    trace_id: `${baseTrace}_${Math.floor(idx / 2) + 1}`,
   }));
 }
 
 export function generateBruteForceTraffic(): IngestLogInput[] {
   const attackerIp = pick(ATTACKER_IPS, bruteForceBurstCounter++);
   const targetUsers = ['admin', 'root', 'postgres', 'ops_lead', 'finance_admin', 'secops', 'deploy'];
+  const traceId = makeTraceId('trc_atk_bf');
+  const services = ['edge-gateway', 'auth-service', 'auth-service', 'auth-service', 'admin-api', 'auth-service', 'postgres-api'];
 
   return targetUsers.map((username, idx) => {
     const isForbidden = idx >= 5;
     return {
-      source: 'auth-service',
+      source: services[idx] ?? 'auth-service',
       method: 'POST',
       path: idx % 2 === 0 ? '/api/v1/auth/login' : '/api/v1/admin/token',
       status_code: isForbidden ? 403 : 401,
       ip_address: attackerIp,
       latency_ms: randomInt(18, 52),
       severity: idx >= 3 ? 'error' : 'warn',
+      trace_id: traceId,
       message: isForbidden
         ? `Account locked / forbidden login attempt for "${username}" from ${attackerIp}`
         : `Invalid credentials for "${username}" (attempt ${idx + 1}/7 from ${attackerIp})`,
@@ -130,15 +156,18 @@ export function generateBruteForceTraffic(): IngestLogInput[] {
 }
 
 export function generateSqlInjectionTraffic(): IngestLogInput[] {
+  const traceId = makeTraceId('trc_atk_sqli');
+
   return [
     {
-      source: 'api-gateway',
+      source: 'edge-gateway',
       method: 'GET',
       path: "/api/v1/users?id=1' OR 1=1 --",
       status_code: 403,
       ip_address: '45.155.205.91',
       latency_ms: randomInt(25, 60),
       severity: 'critical',
+      trace_id: traceId,
       message: "SQLi tautology payload detected in query parameter: ' OR 1=1 --",
       payload: {
         param: 'id',
@@ -154,6 +183,7 @@ export function generateSqlInjectionTraffic(): IngestLogInput[] {
       ip_address: '45.155.205.91',
       latency_ms: randomInt(44, 110),
       severity: 'critical',
+      trace_id: traceId,
       message: 'SQLi UNION SELECT credential exfiltration attempt against pg_shadow',
       payload: {
         param: 'search',
@@ -166,9 +196,10 @@ export function generateSqlInjectionTraffic(): IngestLogInput[] {
       method: 'POST',
       path: '/api/v1/orders/filter',
       status_code: 400,
-      ip_address: '193.32.162.88',
+      ip_address: '45.155.205.91',
       latency_ms: randomInt(19, 45),
       severity: 'critical',
+      trace_id: traceId,
       message: 'Destructive SQLi DDL payload blocked: DROP TABLE audit_logs',
       payload: {
         filter: "status='paid'; DROP TABLE audit_logs; --",
@@ -176,13 +207,14 @@ export function generateSqlInjectionTraffic(): IngestLogInput[] {
       },
     },
     {
-      source: 'search-api',
+      source: 'postgres-api',
       method: 'GET',
       path: "/api/v1/search?q=1';SELECT pg_sleep(5)--",
       status_code: 504,
-      ip_address: '193.32.162.88',
+      ip_address: '45.155.205.91',
       latency_ms: randomInt(5012, 5180),
       severity: 'critical',
+      trace_id: traceId,
       message: 'Time-based blind SQLi detected: pg_sleep(5) delayed response >5s',
       payload: {
         q: "1';SELECT pg_sleep(5)--",
@@ -257,9 +289,11 @@ export function generateErrorSpikeTraffic(): IngestLogInput[] {
     },
   ];
 
+  const spikeTraceId = makeTraceId('trc_err_spike');
   return errors.map((item) => ({
     ...item,
     latency_ms: randomInt(1150, 3900),
+    trace_id: spikeTraceId,
   }));
 }
 
@@ -497,7 +531,8 @@ function deriveClusterLabel(category: ThreatCategory, rawText: string): string {
 
 export function processSimulatedLogs(
   inputs: IngestLogInput[],
-  existingLogs: LogEntry[]
+  existingLogs: LogEntry[],
+  rulesConfig: RulesConfig = DEFAULT_HEALTHY_RULES
 ): IngestResponse {
   const now = Date.now();
   const workingHistory = [...existingLogs];
@@ -514,6 +549,7 @@ export function processSimulatedLogs(
     const ipAddress = input.ip_address ?? '127.0.0.1';
     const latencyMs = input.latency_ms ?? 24;
     const payload = input.payload ?? null;
+    const traceId = input.trace_id ?? null;
     const combinedText = `${path} ${input.message} ${payload ? JSON.stringify(payload) : ''}`;
 
     let threatCategory: ThreatCategory = 'normal';
@@ -522,8 +558,8 @@ export function processSimulatedLogs(
     let severity: Severity = input.severity ?? 'info';
     let anomalyReason: string | null = null;
 
-    // 1. SQL Injection Pattern Rule
-    if (SQLI_REGEX.test(combinedText)) {
+    // 1. SQL Injection Pattern Rule (respects active rules.json sqli_enabled flag)
+    if (rulesConfig.sqli_enabled && SQLI_REGEX.test(combinedText)) {
       threatCategory = 'sqli';
       isAnomaly = true;
       anomalyScore = 0.97;
@@ -532,7 +568,7 @@ export function processSimulatedLogs(
     } else {
       // 2. Brute Force IP Window Rule (>=4 auth failures from same IP within 120s)
       const isAuthFailure = statusCode === 401 || statusCode === 403;
-      if (isAuthFailure) {
+      if (rulesConfig.brute_force_enabled && isAuthFailure) {
         const windowStart = new Date(createdAt).getTime() - 120_000;
         const recentFailures = workingHistory.filter(
           (l) =>
@@ -551,8 +587,8 @@ export function processSimulatedLogs(
         }
       }
 
-      // 3. 5xx Error Spike / High Latency Rule
-      if (!isAnomaly && statusCode >= 500) {
+      // 3. 5xx Error Spike / High Latency Rule (respects zscore_enabled)
+      if (!isAnomaly && rulesConfig.zscore_enabled && statusCode >= 500) {
         threatCategory = 'error_spike';
         isAnomaly = true;
         anomalyScore = statusCode === 503 || latencyMs > 2500 ? 0.91 : 0.84;
@@ -635,6 +671,7 @@ export function processSimulatedLogs(
       max_similarity: maxSimilarity,
       is_novel_threat: isNovelThreat,
       cluster_label: clusterLabel,
+      trace_id: traceId,
     };
 
     createdLogs.push(entry);
@@ -845,6 +882,7 @@ export function createInitialDemoLogs(): LogEntry[] {
         max_similarity: null,
         is_novel_threat: true,
         cluster_label: 'sqli-tautology-bypass',
+        trace_id: 'trc_atk_hist01',
       });
     } else {
       const tpl = baseNormal[i % baseNormal.length];
@@ -853,6 +891,7 @@ export function createInitialDemoLogs(): LogEntry[] {
         id: makeUuid(),
         created_at: createdAt,
         latency_ms: tpl.latency_ms + (i % 5) * 4,
+        trace_id: i === 6 ? 'trc_atk_hist01' : `trc_base_${Math.floor(i / 3) + 1}`,
       });
     }
   }

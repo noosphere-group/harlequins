@@ -1,4 +1,4 @@
-import { AlertTriangle, Fingerprint, Sparkles } from 'lucide-react';
+import { AlertTriangle, Fingerprint, GitBranch, Sparkles } from 'lucide-react';
 import type { Translations } from '../lib/i18n';
 import type { LogEntry, ThreatCategory } from '../types/siem';
 
@@ -7,6 +7,8 @@ interface AlertsPanelProps {
   logs: LogEntry[];
   selectedLogId: string | null;
   onSelectLog: (log: LogEntry) => void;
+  activeTraceId: string | null;
+  onSelectTrace: (traceId: string) => void;
 }
 
 function categoryBadgeStyle(category: ThreatCategory): {
@@ -53,7 +55,14 @@ function formatShortTime(iso: string): string {
   });
 }
 
-export function AlertsPanel({ t, logs, selectedLogId, onSelectLog }: AlertsPanelProps) {
+export function AlertsPanel({
+  t,
+  logs,
+  selectedLogId,
+  onSelectLog,
+  activeTraceId,
+  onSelectTrace,
+}: AlertsPanelProps) {
   const alerts = logs.filter((l) => l.is_anomaly);
 
   return (
@@ -96,11 +105,18 @@ export function AlertsPanel({ t, logs, selectedLogId, onSelectLog }: AlertsPanel
                 : '—';
 
             return (
-              <button
+              <div
                 key={alert.id}
-                type="button"
+                role="button"
+                tabIndex={0}
                 onClick={() => onSelectLog(alert)}
-                className={`animate-row-enter w-full rounded-md border p-3 text-left transition ${
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectLog(alert);
+                  }
+                }}
+                className={`animate-row-enter w-full cursor-pointer rounded-md border p-3 text-left transition ${
                   isSelected
                     ? 'border-rose-500/60 bg-rose-500/5 ring-1 ring-rose-500/30 dark:border-rose-500/50 dark:bg-rose-500/10'
                     : 'border-zinc-200/90 bg-zinc-50/70 hover:border-zinc-300 hover:bg-white dark:border-zinc-800/80 dark:bg-zinc-900/50 dark:hover:border-zinc-700 dark:hover:bg-zinc-900/80'
@@ -166,13 +182,32 @@ export function AlertsPanel({ t, logs, selectedLogId, onSelectLog }: AlertsPanel
                       : t.alerts.firstSeenLabel}
                   </span>
 
+                  {alert.trace_id && (
+                    <button
+                      type="button"
+                      title={t.alerts.filterTraceTooltip}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onSelectTrace(alert.trace_id!);
+                      }}
+                      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium transition ${
+                        activeTraceId === alert.trace_id
+                          ? 'border-indigo-500 bg-indigo-500 text-white'
+                          : 'border-indigo-500/35 bg-indigo-500/10 text-indigo-700 hover:bg-indigo-500/20 dark:text-indigo-300'
+                      }`}
+                    >
+                      <GitBranch className="h-2.5 w-2.5" />
+                      <span>{alert.trace_id}</span>
+                    </button>
+                  )}
+
                   {alert.cluster_label && (
                     <span className="ml-auto truncate font-mono text-[10px] text-indigo-600 dark:text-indigo-400">
                       #{alert.cluster_label}
                     </span>
                   )}
                 </div>
-              </button>
+              </div>
             );
           })
         )}
